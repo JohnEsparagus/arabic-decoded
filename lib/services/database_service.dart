@@ -1477,12 +1477,25 @@ class DatabaseService {
   }
 
   /// Which edition of the corpus is loaded, or null if none is.
-  Future<String?> getSentencesVersion() async {
+  Future<String?> getSentencesVersion() => _contentMeta('sentences_version');
+
+  /// Which content the cards were last imported from, or null if none.
+  Future<String?> getCardsVersion() => _contentMeta('cards_version');
+
+  Future<void> setCardsVersion(String version) async {
+    final db = await database;
+    await db.insert('content_meta', {
+      'key': 'cards_version',
+      'value': version,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<String?> _contentMeta(String key) async {
     final db = await database;
     final rows = await db.query(
       'content_meta',
       where: 'key = ?',
-      whereArgs: ['sentences_version'],
+      whereArgs: [key],
     );
     return rows.isEmpty ? null : rows.single['value'] as String;
   }

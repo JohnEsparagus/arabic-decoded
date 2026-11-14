@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'providers/auth_providers.dart';
 import 'providers/settings_providers.dart';
 import 'screens/root_shell.dart';
+import 'services/browser_history.dart';
 import 'services/database_service.dart';
 import 'services/platform_database.dart';
 import 'theme/app_theme.dart';
@@ -70,6 +71,7 @@ class ArabicDecodedApp extends ConsumerWidget {
           ),
         ),
       ),
+      navigatorObservers: [?browserHistory()],
       home: const RootShell(),
     );
   }

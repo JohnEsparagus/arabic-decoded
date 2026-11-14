@@ -92,6 +92,12 @@ class LocalFlashcardRepository implements FlashcardRepository {
       _db.searchFlashcards(query);
 
   @override
+  Future<String?> getCardsVersion() => _db.getCardsVersion();
+
+  @override
+  Future<void> setCardsVersion(String version) => _db.setCardsVersion(version);
+
+  @override
   Future<String?> getSentencesVersion() => _db.getSentencesVersion();
 
   @override

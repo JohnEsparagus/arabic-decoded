@@ -71,6 +71,11 @@ abstract class FlashcardRepository {
   /// Records an ordered list of roots (see `DatabaseService.setRootRanks`).
   Future<void> setRootRanks(RootList list, Map<String, int> ranks);
 
+  /// Which content the cards were last imported from (see
+  /// `ContentImporter.importAll`).
+  Future<String?> getCardsVersion();
+  Future<void> setCardsVersion(String version);
+
   Future<String?> getSentencesVersion();
   Future<void> replaceSentences(
     List<({String arabic, String english, String search, Set<String> keys})>

@@ -26,6 +26,17 @@ final cardSelectionProvider = NotifierProvider<CardSelectionNotifier, Set<int>>(
   CardSelectionNotifier.new,
 );
 
+/// The latest copy of a card, since its star or queue state may have changed
+/// since whichever list it came from was loaded.
+Flashcard currentCopy(WidgetRef ref, Flashcard card) =>
+    ref
+        .watch(allFlashcardsProvider)
+        .asData
+        ?.value
+        .where((other) => other.id == card.id)
+        .firstOrNull ??
+    card;
+
 /// The things a user can do to a card by hand, each followed by the
 /// refreshes it needs so every screen showing that card catches up.
 /// Screens call these rather than the repository, so none of them has to

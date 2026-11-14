@@ -107,6 +107,13 @@ class SyncedFlashcardRepository implements FlashcardRepository {
       _local.searchFlashcards(query);
 
   @override
+  Future<String?> getCardsVersion() => _local.getCardsVersion();
+
+  @override
+  Future<void> setCardsVersion(String version) =>
+      _local.setCardsVersion(version);
+
+  @override
   Future<String?> getSentencesVersion() => _local.getSentencesVersion();
 
   @override

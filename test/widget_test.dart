@@ -159,6 +159,20 @@ void main() {
         expect(find.text('ʾ-kh-dh'), findsOneWidget);
         expect(find.byIcon(Icons.lightbulb_outline), findsOneWidget);
 
+        // A card not started yet can be queued from here, and taken out
+        // again. (The note from starring it would cover the button.)
+        ScaffoldMessenger.of(
+          tester.element(find.text('Add to queue')),
+        ).removeCurrentSnackBar();
+        await _settle(tester);
+        await tester.tap(find.text('Add to queue'));
+        await _settle(tester);
+        expect(find.text('In your queue'), findsOneWidget);
+        expect(find.text('Add to queue'), findsNothing);
+        await tester.tap(find.text('In your queue'));
+        await _settle(tester);
+        expect(find.text('Add to queue'), findsOneWidget);
+
         // Roots and words are linked both ways: the root lists its
         // words, and a word has a link back to its root.
         expect(find.text('WORDS FROM THIS ROOT'), findsOneWidget);

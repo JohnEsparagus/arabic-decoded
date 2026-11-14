@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/card_collection.dart';
@@ -65,16 +67,28 @@ final contentUpdateProvider = FutureProvider<bool>((ref) async {
 /// order. Safe to watch from multiple places — importing is a no-op for
 /// words that are already stored, so this can run on every screen that
 /// needs campaign data without duplicating anything.
+///
+/// Only a first launch waits for the import. When content has changed
+/// since, the app opens on the cards it already has and the import runs
+/// behind it, then everything showing cards refreshes.
 final campaignDecksProvider = FutureProvider<List<Deck>>((ref) async {
   final importer = ref.watch(contentImporterProvider);
-  try {
-    return await importer.importAll();
-  } catch (_) {
-    // Downloaded content the app can't import mustn't stop it starting: go
-    // back to the bundled content, which is known to work.
-    await ref.read(contentStoreProvider).reset();
-    return importer.importAll();
+  Future<List<Deck>> import() async {
+    try {
+      return await importer.importAll();
+    } catch (_) {
+      // Downloaded content the app can't import mustn't stop it starting:
+      // go back to the bundled content, which is known to work.
+      await ref.read(contentStoreProvider).reset();
+      return importer.importAll();
+    }
   }
+
+  final stale = await importer.staleDecks();
+  if (stale == null) return import();
+  // Left as it is if the import fails; the next launch tries again.
+  unawaited(import().then((_) => ref.invalidateSelf(), onError: (_) {}));
+  return stale;
 });
 
 /// The sentence corpus, loaded into the database (once per edition; see

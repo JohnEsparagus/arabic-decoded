@@ -54,21 +54,13 @@ class _CardActionsSheet extends ConsumerWidget {
   const _CardActionsSheet({required this.card});
 
   /// The card as it was when the menu was opened. [build] looks up the
-  /// current copy, since the star or queue state may have changed since
-  /// whichever list this came from was loaded.
+  /// current copy.
   final Flashcard card;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.colors;
-    final current =
-        ref
-            .watch(allFlashcardsProvider)
-            .asData
-            ?.value
-            .where((other) => other.id == card.id)
-            .firstOrNull ??
-        card;
+    final current = currentCopy(ref, card);
     final actions = CardActions(ref);
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);

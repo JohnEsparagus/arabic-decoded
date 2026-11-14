@@ -5,7 +5,10 @@
     "changes": [
       "A new Frequency view in Campaigns: 351 of the most useful roots, most common first, with your progress on each.",
       "216 new roots with their verbs, ready to add to your queue: hold a root, or several, and choose Learn.",
-      "Filter the list by how well you know each root."
+      "Filter the list by how well you know each root.",
+      "Tap any card you haven't started and choose Add to queue.",
+      "Faster start-up: the app no longer goes through every card each time it opens, and new content loads behind the cards you already have.",
+      "In a browser, swiping back shows the screen you're going back to."
     ]
   },
   {

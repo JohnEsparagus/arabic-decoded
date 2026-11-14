@@ -10,6 +10,7 @@ import '../models/flashcard.dart';
 import '../repositories/flashcard_repository.dart';
 import '../utils/arabic_normalize.dart';
 import '../utils/sentence_tokens.dart';
+import 'content_updater.dart' show contentHash;
 
 /// Imports flashcards from a bundled JSON asset into a named deck.
 ///
@@ -64,12 +65,57 @@ class ContentImporter {
   Future<ContentManifest> _manifest() async =>
       ContentManifest.parse(await _loadAsset(contentManifestPath));
 
+  /// The decks from the last import, when there's been one and the content
+  /// has changed since: what to show while [importAll] catches up behind
+  /// it. Null on a first launch, and when nothing has changed.
+  Future<List<Deck>?> staleDecks() async {
+    final (:manifest, :edition) = await _current();
+    final imported = await _repository.getCardsVersion();
+    if (imported == null || imported == edition) return null;
+    return _decks(manifest);
+  }
+
+  /// The manifest, and a name for exactly this content.
+  Future<({ContentManifest manifest, String edition})> _current() async {
+    final text = await _loadAsset(contentManifestPath);
+    return (
+      manifest: ContentManifest.parse(text),
+      edition: '$_importVersion:${contentHash(utf8.encode(text))}',
+    );
+  }
+
+  /// The decks in the order [importAll] returns them.
+  Future<List<Deck>> _decks(ContentManifest manifest) async => [
+    for (final source in [
+      ...manifest.campaigns,
+      quranSource,
+      frequencySource,
+      patternsSource,
+      alphabetSource,
+    ])
+      await _repository.getOrCreateDeck(
+        source.deckName,
+        description: source.description,
+      ),
+  ];
+
+  /// Goes up whenever a change to this class means content already on a
+  /// device has to be imported again.
+  static const _importVersion = 1;
+
   /// Imports every campaign the manifest lists,
   /// in order, then everything that isn't a campaign. Sequential — not parallel — so decks get
   /// created in list order, which is what makes campaign progression
   /// deterministic (see [CampaignSource]'s doc comment).
+  ///
+  /// The whole import is skipped when the manifest is the one imported
+  /// last time: it holds a hash of every content file, so nothing can have
+  /// changed. That keeps every launch after the first from going through
+  /// each card again.
   Future<List<Deck>> importAll() async {
-    final manifest = await _manifest();
+    final (:manifest, :edition) = await _current();
+    if (await _repository.getCardsVersion() == edition) return _decks(manifest);
+
     // Renamed and moved cards go to their new names first, so the import
     // below finds them there instead of making new ones.
     for (final move in manifest.moves) {
@@ -97,6 +143,7 @@ class ContentImporter {
     for (final source in readOnceSources) {
       await importReadOnce(source);
     }
+    await _repository.setCardsVersion(edition);
     return decks;
   }
 

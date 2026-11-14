@@ -173,6 +173,42 @@ void main() {
     );
   });
 
+  test('a launch with unchanged content skips the import', () async {
+    final first = await relaunch();
+    // Something only a full import would put back.
+    await db.deleteFlashcard(first.first.id!);
+    final importer = ContentImporter(
+      LocalFlashcardRepository(db),
+      loadAsset: store.load,
+    );
+    final decks = await importer.importAll();
+    expect((await db.getAllFlashcards()).length, first.length - 1);
+    expect(decks.first.name, 'Absolute Core');
+    expect(decks.map((deck) => deck.name), contains('Frequency'));
+
+    // New content is still picked up.
+    await updaterFor(published()).check();
+    final cards = await relaunch();
+    expect(cards.where((c) => c.arabicWord == 'ر ق ب'), hasLength(1));
+    expect(cards.length, first.length + 1);
+  });
+
+  test('changed content can be imported behind cards already there', () async {
+    ContentImporter importer() =>
+        ContentImporter(LocalFlashcardRepository(db), loadAsset: store.load);
+    // Nothing to show on a first launch, or when nothing has changed.
+    expect(await importer().staleDecks(), isNull);
+    await relaunch();
+    expect(await importer().staleDecks(), isNull);
+
+    await updaterFor(published()).check();
+    store = ContentStore(db, loadBundled: (p) => File(p).readAsString());
+    final stale = await importer().staleDecks();
+    expect(stale!.first.name, 'Absolute Core');
+    await importer().importAll();
+    expect(await importer().staleDecks(), isNull);
+  });
+
   test('reset goes back to the bundled content', () async {
     await updaterFor(published()).check();
     await store.reset();

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/flashcard.dart';
+import '../providers/card_actions.dart';
+import '../theme/app_theme.dart';
 import '../widgets/card_actions_sheet.dart';
 import '../widgets/flashcard_detail_content.dart';
 import '../widgets/flashcard_frame.dart';
@@ -9,7 +12,8 @@ import '../widgets/flashcard_frame.dart';
 /// tapping a word in the Dictionary tab or the Campaigns browser. Reuses
 /// the exact same [FlashcardFrame] + [FlashcardDetailContent] the study
 /// screen flips to, so a word looks the same everywhere it's shown. The
-/// menu button opens the same actions that holding a card does.
+/// menu button opens the same actions that holding a card does, and a card
+/// not started yet can be added to the queue from the button below it.
 class WordDetailScreen extends StatelessWidget {
   const WordDetailScreen({super.key, required this.card});
 
@@ -41,13 +45,63 @@ class WordDetailScreen extends StatelessWidget {
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(20),
-          child: FlashcardFrame(
-            accent: card.kind == CardKind.info
-                ? readOnceStyle(context, card).color
-                : null,
-            child: Center(child: FlashcardDetailContent(card: card)),
+          child: Column(
+            children: [
+              Expanded(
+                child: FlashcardFrame(
+                  accent: card.kind == CardKind.info
+                      ? readOnceStyle(context, card).color
+                      : null,
+                  child: Center(child: FlashcardDetailContent(card: card)),
+                ),
+              ),
+              if (card.kind != CardKind.info) _QueueButton(card: card),
+            ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Adds a card that hasn't been started to the queue, then says so and
+/// offers to undo it. Nothing shows once a card has been started: it's
+/// on the review schedule from then on.
+class _QueueButton extends ConsumerWidget {
+  const _QueueButton({required this.card});
+
+  final Flashcard card;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final current = currentCopy(ref, card);
+    if (!current.isNew) return const SizedBox.shrink();
+
+    final colors = context.colors;
+    final queued = current.queuedAt != null;
+    void toggle() => CardActions(ref).setQueued(current, !queued);
+    const padding = EdgeInsets.symmetric(vertical: 16);
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: SizedBox(
+        width: double.infinity,
+        child: queued
+            ? TextButton.icon(
+                onPressed: toggle,
+                style: TextButton.styleFrom(
+                  padding: padding,
+                  foregroundColor: colors.deepGreen,
+                ),
+                icon: const Icon(Icons.check),
+                label: const Text('In your queue'),
+              )
+            : ElevatedButton.icon(
+                onPressed: toggle,
+                style: ElevatedButton.styleFrom(padding: padding),
+                icon: const Icon(Icons.add),
+                label: const Text('Add to queue'),
+              ),
       ),
     );
   }
