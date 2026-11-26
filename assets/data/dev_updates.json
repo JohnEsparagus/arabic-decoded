@@ -1,5 +1,13 @@
 [
   {
+    "date": "2026-11-26",
+    "title": "Your own mnemonics",
+    "changes": [
+      "Tap the pencil beside a mnemonic to write your own; it syncs with your account.",
+      "Use original brings the built-in one back."
+    ]
+  },
+  {
     "date": "2026-11-01",
     "title": "Frequency list",
     "changes": [

@@ -60,7 +60,7 @@ class DatabaseService {
     _resolvedPath = path;
     return openDatabase(
       path,
-      version: 14,
+      version: 15,
       // sqflite's default `singleInstance: true` caches connections keyed
       // by the literal path string. That's harmless for the app's real
       // on-disk path (only ever opened once, by the DatabaseService
@@ -107,6 +107,7 @@ class DatabaseService {
             example_translation TEXT,
             note TEXT,
             favorite INTEGER NOT NULL DEFAULT 0,
+            my_mnemonic TEXT,
             queued_at INTEGER,
             unlock_after INTEGER,
             FOREIGN KEY (deck_id) REFERENCES decks (id) ON DELETE CASCADE
@@ -281,6 +282,12 @@ class DatabaseService {
           // The frequency list — see Flashcard.frequencyRank.
           await db.execute(
             'ALTER TABLE flashcards ADD COLUMN frequency_rank INTEGER',
+          );
+        }
+        if (oldVersion < 15) {
+          // The user's own mnemonics — see Flashcard.myMnemonic.
+          await db.execute(
+            'ALTER TABLE flashcards ADD COLUMN my_mnemonic TEXT',
           );
         }
       },
@@ -571,6 +578,14 @@ class DatabaseService {
         await txn.update(
           'flashcards',
           {'favorite': 1},
+          where: 'id = ?',
+          whereArgs: [targetId],
+        );
+      }
+      if (source['my_mnemonic'] != null && target['my_mnemonic'] == null) {
+        await txn.update(
+          'flashcards',
+          {'my_mnemonic': source['my_mnemonic']},
           where: 'id = ?',
           whereArgs: [targetId],
         );
@@ -941,6 +956,19 @@ class DatabaseService {
     await _touchLibrary(db);
   }
 
+  /// Sets the user's own mnemonic for a card, or with null goes back to
+  /// the original. Only cards with one of their own store anything.
+  Future<void> setMyMnemonic(int cardId, String? text) async {
+    final db = await database;
+    await db.update(
+      'flashcards',
+      {'my_mnemonic': text},
+      where: 'id = ?',
+      whereArgs: [cardId],
+    );
+    await _touchLibrary(db);
+  }
+
   /// Notes that the library just changed and needs uploading.
   Future<void> _touchLibrary(DatabaseExecutor db) {
     return db.update('library_state', {
@@ -1192,7 +1220,7 @@ class DatabaseService {
     // The history and the library are the previous account's too.
     await db.delete('review_log');
     await db.delete('collections');
-    await db.update('flashcards', {'favorite': 0});
+    await db.update('flashcards', {'favorite': 0, 'my_mnemonic': null});
     await db.update('library_state', {'updated_at': null, 'dirty': 0});
   }
 
@@ -1304,6 +1332,11 @@ class DatabaseService {
       FROM flashcards f JOIN decks d ON d.id = f.deck_id
       WHERE f.favorite = 1 ORDER BY f.id
     ''');
+    final mnemonics = await db.rawQuery('''
+      SELECT d.name AS deck, f.arabic_word AS word, f.my_mnemonic AS text
+      FROM flashcards f JOIN decks d ON d.id = f.deck_id
+      WHERE f.my_mnemonic IS NOT NULL ORDER BY f.id
+    ''');
     final collections = await db.query(
       'collections',
       orderBy: 'created_at ASC, id ASC',
@@ -1324,6 +1357,10 @@ class DatabaseService {
         'favorites': [
           for (final row in favorites)
             {'deck': row['deck'], 'word': row['word']},
+        ],
+        'mnemonics': [
+          for (final row in mnemonics)
+            {'deck': row['deck'], 'word': row['word'], 'text': row['text']},
         ],
         'collections': [
           for (final collection in collections)
@@ -1372,12 +1409,18 @@ class DatabaseService {
        WHERE f.arabic_word = ? AND d.name = ?)
     ''';
     await db.transaction((txn) async {
-      await txn.update('flashcards', {'favorite': 0});
+      await txn.update('flashcards', {'favorite': 0, 'my_mnemonic': null});
       await txn.delete('collections');
       for (final favorite in remote.data['favorites'] as List? ?? const []) {
         await txn.rawUpdate(
           'UPDATE flashcards SET favorite = 1 WHERE id = $cardId',
           [favorite['word'], favorite['deck']],
+        );
+      }
+      for (final mnemonic in remote.data['mnemonics'] as List? ?? const []) {
+        await txn.rawUpdate(
+          'UPDATE flashcards SET my_mnemonic = ? WHERE id = $cardId',
+          [mnemonic['text'], mnemonic['word'], mnemonic['deck']],
         );
       }
       for (final collection

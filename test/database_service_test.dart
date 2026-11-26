@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:arabic_decoded/models/flashcard.dart';
+import 'package:arabic_decoded/models/synced_extras.dart';
 import 'package:arabic_decoded/services/database_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -144,6 +145,29 @@ void main() {
     await db.setInCollection(collection, studied.id!, true);
     await db.setFavorite(studied.id!, true);
     expect((await db.getDirtyLibrary())!.data['favorites'], hasLength(1));
+
+    // A mnemonic of the user's own is stored, shown in place of the
+    // original, and travels with the library to another device.
+    await db.setMyMnemonic(studied.id!, 'My own');
+    final library = (await db.getDirtyLibrary())!;
+    expect(library.data['mnemonics'], [
+      {'deck': 'Absolute Core', 'word': 'studied', 'text': 'My own'},
+    ]);
+    Future<Flashcard> reload() async => (await db.getAllFlashcards())
+        .firstWhere((c) => c.arabicWord == 'studied');
+    expect((await reload()).shownMnemonic, 'My own');
+    await db.setMyMnemonic(studied.id!, null);
+    expect((await reload()).myMnemonic, isNull);
+    await db.applyRemoteLibrary(
+      LibrarySnapshot(
+        data: library.data,
+        updatedAt: DateTime.now().add(const Duration(minutes: 1)),
+      ),
+    );
+    expect((await reload()).myMnemonic, 'My own');
+    // Grading the card doesn't touch it.
+    await db.updateFlashcard((await reload()).copyWith(interval: 9));
+    expect((await reload()).myMnemonic, 'My own');
 
     // The queue works: the unstudied card is next, and the studied one
     // can be graded, which is logged.

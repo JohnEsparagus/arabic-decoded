@@ -105,6 +105,11 @@ class Flashcard {
   final DateTime? introducedAt;
   final String? transliteration;
   final String? mnemonic;
+
+  /// The user's own mnemonic, when they've written one in place of
+  /// [mnemonic]; null otherwise. Like [isFavorite], read from the database
+  /// but never written back by [toMap] (see `DatabaseService.setMyMnemonic`).
+  final String? myMnemonic;
   final List<String> relatedWords;
   final CardKind kind;
   final String? rootKey;
@@ -161,6 +166,7 @@ class Flashcard {
     this.introducedAt,
     this.transliteration,
     this.mnemonic,
+    this.myMnemonic,
     this.relatedWords = const [],
     this.kind = CardKind.root,
     this.rootKey,
@@ -212,6 +218,9 @@ class Flashcard {
     );
   }
 
+  /// The mnemonic to show: the user's own if they've written one.
+  String? get shownMnemonic => myMnemonic ?? mnemonic;
+
   factory Flashcard.fromMap(Map<String, Object?> map) {
     final relatedWordsJson = map['related_words'] as String?;
     final introducedAtMs = map['introduced_at'] as int?;
@@ -241,6 +250,7 @@ class Flashcard {
           : DateTime.fromMillisecondsSinceEpoch(introducedAtMs),
       transliteration: map['transliteration'] as String?,
       mnemonic: map['mnemonic'] as String?,
+      myMnemonic: map['my_mnemonic'] as String?,
       relatedWords: relatedWordsJson == null || relatedWordsJson.isEmpty
           ? const []
           : (json.decode(relatedWordsJson) as List).cast<String>(),
@@ -331,6 +341,7 @@ class Flashcard {
       introducedAt: introducedAt ?? this.introducedAt,
       transliteration: transliteration ?? this.transliteration,
       mnemonic: mnemonic ?? this.mnemonic,
+      myMnemonic: myMnemonic,
       relatedWords: relatedWords ?? this.relatedWords,
       kind: kind ?? this.kind,
       rootKey: rootKey ?? this.rootKey,

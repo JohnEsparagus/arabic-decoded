@@ -75,6 +75,17 @@ class CardActions {
     _refresh();
   }
 
+  /// Sets the user's own mnemonic for [card]; null or blank goes back to
+  /// the original.
+  Future<void> setMyMnemonic(Flashcard card, String? text) async {
+    final trimmed = text?.trim() ?? '';
+    await _ref
+        .read(databaseServiceProvider)
+        .setMyMnemonic(card.id!, trimmed.isEmpty ? null : trimmed);
+    _uploadLibrary();
+    _refresh();
+  }
+
   /// Favorites and collections don't go through the repository (they
   /// aren't progress), so nothing else would nudge sync to upload a change
   /// to them. Does nothing when signed out.

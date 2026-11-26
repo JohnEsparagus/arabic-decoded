@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/flashcard.dart';
+import '../providers/card_actions.dart';
 import '../providers/database_providers.dart';
 import '../providers/sentence_providers.dart';
 import '../screens/word_detail_screen.dart';
@@ -94,9 +95,9 @@ class FlashcardDetailContent extends ConsumerWidget {
               style: TextStyle(color: colors.inkMuted),
             ),
           ],
-          if (card.mnemonic != null && card.mnemonic!.isNotEmpty) ...[
+          if (card.kind != CardKind.sentence) ...[
             const SizedBox(height: 16),
-            _MnemonicTip(text: card.mnemonic!),
+            _MnemonicTip(card: currentCopy(ref, card)),
           ],
           if (card.kind == CardKind.word) ..._rootLink(allCards),
           if (card.kind == CardKind.letter && card.relatedWords.length == 4)
@@ -657,14 +658,27 @@ class _LinkChip extends StatelessWidget {
   }
 }
 
-class _MnemonicTip extends StatelessWidget {
-  const _MnemonicTip({required this.text});
+/// The card's mnemonic, with a pencil to write one's own in its place.
+/// A card without one gets just a quiet way to add one.
+class _MnemonicTip extends ConsumerWidget {
+  const _MnemonicTip({required this.card});
 
-  final String text;
+  final Flashcard card;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.colors;
+    final text = card.shownMnemonic;
+    void edit() => _editMnemonic(context, ref, card);
+
+    if (text == null || text.isEmpty) {
+      return TextButton.icon(
+        onPressed: edit,
+        style: TextButton.styleFrom(foregroundColor: colors.inkMuted),
+        icon: const Icon(Icons.edit_outlined, size: 16),
+        label: const Text('Add a mnemonic'),
+      );
+    }
     return DecoratedBox(
       decoration: BoxDecoration(
         color: colors.goldSoft.withValues(alpha: 0.35),
@@ -672,7 +686,7 @@ class _MnemonicTip extends StatelessWidget {
         border: Border.all(color: colors.goldSoft),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        padding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -691,9 +705,95 @@ class _MnemonicTip extends StatelessWidget {
                 ),
               ),
             ),
+            IconButton(
+              onPressed: edit,
+              icon: const Icon(Icons.edit_outlined, size: 18),
+              color: colors.inkMuted,
+              tooltip: 'Edit mnemonic',
+              visualDensity: VisualDensity.compact,
+              constraints: const BoxConstraints(),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+            ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Lets the user write their own mnemonic for [card], or go back to the
+/// original if it has one.
+Future<void> _editMnemonic(
+  BuildContext context,
+  WidgetRef ref,
+  Flashcard card,
+) async {
+  final actions = CardActions(ref);
+  // Null when dismissed; '' to go back to the original.
+  final result = await showDialog<String>(
+    context: context,
+    builder: (_) => _MnemonicDialog(card: card),
+  );
+  if (result == null) return;
+  // Saving the original unchanged, or nothing, stores nothing.
+  final text = result.trim();
+  await actions.setMyMnemonic(
+    card,
+    text == (card.mnemonic ?? '').trim() ? null : text,
+  );
+}
+
+class _MnemonicDialog extends StatefulWidget {
+  const _MnemonicDialog({required this.card});
+
+  final Flashcard card;
+
+  @override
+  State<_MnemonicDialog> createState() => _MnemonicDialogState();
+}
+
+class _MnemonicDialogState extends State<_MnemonicDialog> {
+  late final _controller = TextEditingController(
+    text: widget.card.shownMnemonic,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final card = widget.card;
+    final hasOriginal = card.mnemonic != null && card.mnemonic!.isNotEmpty;
+    return AlertDialog(
+      title: const Text('Your mnemonic'),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        minLines: 2,
+        maxLines: 5,
+        textCapitalization: TextCapitalization.sentences,
+        decoration: const InputDecoration(
+          hintText: 'Whatever helps you remember it',
+        ),
+      ),
+      actions: [
+        if (card.myMnemonic != null && hasOriginal)
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(''),
+            child: const Text('Use original'),
+          ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(_controller.text),
+          child: const Text('Save'),
+        ),
+      ],
     );
   }
 }

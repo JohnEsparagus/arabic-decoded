@@ -55,7 +55,7 @@ class SyncedReview {
   }
 }
 
-/// A user's favorites and collections as one document, plus when it was
+/// A user's favorites, own mnemonics and collections as one document, plus when it was
 /// last changed. It syncs whole: whichever device changed it most recently
 /// wins, the same rule a single card's progress follows.
 ///
@@ -63,6 +63,9 @@ class SyncedReview {
 /// ```json
 /// {
 ///   "favorites": [{"deck": "Absolute Core", "word": "ك ت ب"}],
+///   "mnemonics": [
+///     {"deck": "Absolute Core", "word": "ك ت ب", "text": "My own..."}
+///   ],
 ///   "collections": [
 ///     {
 ///       "name": "Travel",

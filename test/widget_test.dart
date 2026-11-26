@@ -159,6 +159,25 @@ void main() {
         expect(find.text('ʾ-kh-dh'), findsOneWidget);
         expect(find.byIcon(Icons.lightbulb_outline), findsOneWidget);
 
+        // The mnemonic can be replaced with one's own, and put back.
+        await tester.tap(find.byTooltip('Edit mnemonic'));
+        await _settle(tester);
+        await tester.enterText(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.byType(TextField),
+          ),
+          'My own way to remember it',
+        );
+        await tester.tap(find.text('Save'));
+        await _settle(tester);
+        expect(find.text('My own way to remember it'), findsOneWidget);
+        await tester.tap(find.byTooltip('Edit mnemonic'));
+        await _settle(tester);
+        await tester.tap(find.text('Use original'));
+        await _settle(tester);
+        expect(find.text('My own way to remember it'), findsNothing);
+
         // A card not started yet can be queued from here, and taken out
         // again. (The note from starring it would cover the button.)
         ScaffoldMessenger.of(
