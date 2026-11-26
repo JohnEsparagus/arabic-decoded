@@ -213,10 +213,12 @@ void main() {
         await tester.tap(find.text('FROM THE ROOT'));
         await _settle(tester);
         expect(find.text('WORDS FROM THIS ROOT'), findsOneWidget);
-        for (var i = 0; i < 3; i++) {
-          await tester.pageBack();
-          await _settle(tester);
-        }
+        // Following links swaps the page rather than stacking another, so
+        // however far it went, one back is the dictionary again.
+        await tester.pageBack();
+        await _settle(tester);
+        expect(find.text('WORDS FROM THIS ROOT'), findsNothing);
+        expect(find.byType(BackButton), findsNothing);
 
         // Switch to the Campaigns tab: the Quran list on top, then the
         // campaigns, each a section with a grid of compact root cards.

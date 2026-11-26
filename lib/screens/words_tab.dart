@@ -95,9 +95,7 @@ class _WordGrid extends StatelessWidget {
           .map(
             (card) => RootPreviewCard(
               card: card,
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => WordDetailScreen(card: card)),
-              ),
+              onTap: () => openCard(context, card),
             ),
           )
           .toList(),

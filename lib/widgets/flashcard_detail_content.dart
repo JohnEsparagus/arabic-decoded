@@ -337,11 +337,7 @@ class _ExampleRow extends StatelessWidget {
     final colors = context.colors;
     final card = this.card;
     return InkWell(
-      onTap: card == null
-          ? null
-          : () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => WordDetailScreen(card: card)),
-            ),
+      onTap: card == null ? null : () => openCard(context, card),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         child: Row(
@@ -562,9 +558,7 @@ class _RootLink extends StatelessWidget {
       ),
       child: InkWell(
         borderRadius: borderRadius,
-        onTap: () => Navigator.of(
-          context,
-        ).push(MaterialPageRoute(builder: (_) => WordDetailScreen(card: root))),
+        onTap: () => openCard(context, root),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           child: Row(
@@ -622,9 +616,7 @@ class _LinkChip extends StatelessWidget {
       ),
       child: InkWell(
         borderRadius: borderRadius,
-        onTap: () => Navigator.of(
-          context,
-        ).push(MaterialPageRoute(builder: (_) => WordDetailScreen(card: card))),
+        onTap: () => openCard(context, card),
         onLongPress: () => showCardActions(context, card),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 150),

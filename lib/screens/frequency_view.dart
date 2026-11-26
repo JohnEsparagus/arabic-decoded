@@ -118,11 +118,7 @@ class _TileRow extends StatelessWidget {
                 if (index > 0) const SizedBox(width: TileGrid.spacing),
                 RootPreviewCard(
                   card: card,
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => WordDetailScreen(card: card),
-                    ),
-                  ),
+                  onTap: () => openCard(context, card),
                 ),
               ],
             ],

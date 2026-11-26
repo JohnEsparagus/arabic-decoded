@@ -21,9 +21,7 @@ class CardListTile extends StatelessWidget {
     return Card(
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
-        onTap: () => Navigator.of(
-          context,
-        ).push(MaterialPageRoute(builder: (_) => WordDetailScreen(card: card))),
+        onTap: () => openCard(context, card),
         onLongPress: () => showCardActions(context, card),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),

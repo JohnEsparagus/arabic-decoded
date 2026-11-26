@@ -8,6 +8,21 @@ import '../widgets/card_actions_sheet.dart';
 import '../widgets/flashcard_detail_content.dart';
 import '../widgets/flashcard_frame.dart';
 
+/// Opens [card]'s page. From another card's page it takes that page's
+/// place rather than going on top of it, so following links from word to
+/// root to word never piles up pages to go back through: back returns to
+/// wherever the browsing started.
+void openCard(BuildContext context, Flashcard card) {
+  final navigator = Navigator.of(context);
+  final route = MaterialPageRoute<void>(
+    settings: const RouteSettings(name: WordDetailScreen.routeName),
+    builder: (_) => WordDetailScreen(card: card),
+  );
+  final onCardPage =
+      ModalRoute.of(context)?.settings.name == WordDetailScreen.routeName;
+  onCardPage ? navigator.pushReplacement(route) : navigator.push(route);
+}
+
 /// A standalone page showing one flashcard's "back side" — reached by
 /// tapping a word in the Dictionary tab or the Campaigns browser. Reuses
 /// the exact same [FlashcardFrame] + [FlashcardDetailContent] the study
@@ -16,6 +31,8 @@ import '../widgets/flashcard_frame.dart';
 /// not started yet can be added to the queue from the button below it.
 class WordDetailScreen extends StatelessWidget {
   const WordDetailScreen({super.key, required this.card});
+
+  static const routeName = 'card';
 
   final Flashcard card;
 

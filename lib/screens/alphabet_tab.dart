@@ -72,14 +72,7 @@ class AlphabetTab extends ConsumerWidget {
           textDirection: TextDirection.rtl,
           children: [
             for (final card in letters)
-              RootPreviewCard(
-                card: card,
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => WordDetailScreen(card: card),
-                  ),
-                ),
-              ),
+              RootPreviewCard(card: card, onTap: () => openCard(context, card)),
           ],
         ),
       ],

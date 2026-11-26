@@ -250,11 +250,7 @@ class _QuranSectionState extends ConsumerState<_QuranSection> {
                 for (final card in shown)
                   RootPreviewCard(
                     card: card,
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => WordDetailScreen(card: card),
-                      ),
-                    ),
+                    onTap: () => openCard(context, card),
                   ),
               ],
             ),
@@ -392,11 +388,7 @@ class _CampaignSection extends ConsumerWidget {
                       .map(
                         (card) => RootPreviewCard(
                           card: card,
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => WordDetailScreen(card: card),
-                            ),
-                          ),
+                          onTap: () => openCard(context, card),
                         ),
                       )
                       .toList(),
