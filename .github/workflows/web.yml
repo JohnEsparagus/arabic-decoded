@@ -26,6 +26,9 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          # Pinned, so a new Flutter release can't change a build unannounced.
+          # Move it up on purpose, with `flutter upgrade` locally.
+          flutter-version: 3.44.4
           cache: true
       - run: flutter pub get
       # The site lives under /arabic-decoded/, not at the root of the domain.
