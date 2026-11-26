@@ -252,8 +252,8 @@ void main() {
         // The Frequency view lists the same cards, and filters them.
         await tester.tap(find.text('Frequency'));
         await _settle(tester);
-        expect(find.text('2 of 351 learnt'), findsOneWidget);
-        expect(find.text('d-r-b'.replaceFirst('d', 'ḍ')), findsOneWidget);
+        expect(find.text('2 of 2764 learnt'), findsOneWidget);
+        expect(find.text('ḥ-k-m'), findsOneWidget);
         await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Mastered'));
         await _settle(tester);
         await tester.tap(find.widgetWithText(ChoiceChip, 'Mastered'));

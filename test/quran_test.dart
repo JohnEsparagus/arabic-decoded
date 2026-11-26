@@ -109,19 +109,25 @@ void main() {
         all.where((c) => c.frequencyRank != null).toList()
           ..sort((a, b) => a.frequencyRank!.compareTo(b.frequencyRank!));
 
-    test('every root on it is one card, in list order, each with a '
-        'mnemonic', () {
+    test('every root on it is one card, in list order, the top 500 each '
+        'with a mnemonic', () {
       expect(ranked().map((c) => c.arabicWord), list.map(rootOf));
       expect(ranked().map((c) => c.kind), everyElement(CardKind.root));
       for (final card in ranked()) {
-        expect(card.mnemonic, isNotEmpty, reason: card.arabicWord);
+        // Rarer roots leave the mnemonic to the user to write.
+        if (card.frequencyRank! <= 500) {
+          expect(card.mnemonic, isNotEmpty, reason: card.arabicWord);
+        }
         expect(card.transliteration, isNotEmpty, reason: card.arabicWord);
       }
     });
 
     test('a root it shares with a campaign is the same card', () {
       final root = all.singleWhere((c) => c.arabicWord == 'ك ت ب');
-      expect(root.frequencyRank, 1);
+      expect(
+        root.frequencyRank,
+        list.indexWhere((entry) => rootOf(entry) == 'ك ت ب') + 1,
+      );
     });
 
     test('its own roots only reach the queue when picked', () async {

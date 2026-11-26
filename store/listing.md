@@ -1,8 +1,8 @@
 # Google Play listing
 
 Everything to paste into Play Console. Images are in this folder:
-`feature_graphic.png` (1024 × 500) and `screenshots/` (1080 × 2160, in
-the order to upload them).
+`icon.png` (512 × 512, the app icon), `feature_graphic.png` (1024 × 500)
+and `screenshots/` (1080 × 2160, in the order to upload them).
 
 ## App name (30 characters max)
 
@@ -20,13 +20,15 @@ being four new words and become one family you already know. Arabic Decoded
 teaches the language that way.
 
 ROOTS FIRST
-• 265 roots: 20 themed campaigns, from the absolute core to arts and
-  leisure, plus the Quran's most common roots
-• An English memory hook for every root
+• Over 2,700 roots: 20 themed campaigns, from the absolute core to
+  arts and leisure, plus the Quran's most common roots and a frequency
+  list of 2,764 roots, most common first
+• An English memory hook for the 500 most common roots, and write your
+  own for any root
 
 WORDS THAT GROW FROM THEM
-• Nearly 700 words, each with its meaning, transliteration and an
-  example sentence
+• Over 5,000 words, each with its meaning and transliteration, and
+  over 1,000 core words with an example sentence
 • Every word links back to its root, and every root lists its words
 • Short lessons on the patterns Arabic builds words with (the doer, the
   place, the plural…), each arriving just as you have met enough examples

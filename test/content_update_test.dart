@@ -27,7 +27,7 @@ void main() {
   /// A published update adding one campaign, as [ContentUpdater] would
   /// find it online, with a way to tamper with what's served.
   Map<String, Uint8List> published({
-    String campaign = '[{"arabic": "ر ق ب", "meaning": "Watching"}]',
+    String campaign = '[{"arabic": "ز ر ف", "meaning": "Watching"}]',
     int versionBump = 1,
     int? schema,
   }) {
@@ -93,7 +93,7 @@ void main() {
     expect(await updaterFor(published()).check(), isTrue);
     cards = await relaunch();
 
-    expect(cards.where((c) => c.arabicWord == 'ر ق ب'), hasLength(1));
+    expect(cards.where((c) => c.arabicWord == 'ز ر ف'), hasLength(1));
     final kept = cards.singleWhere((c) => c.arabicWord == 'ك ت ب');
     expect(kept.id, root.id);
     expect(kept.interval, 12);
@@ -189,7 +189,7 @@ void main() {
     // New content is still picked up.
     await updaterFor(published()).check();
     final cards = await relaunch();
-    expect(cards.where((c) => c.arabicWord == 'ر ق ب'), hasLength(1));
+    expect(cards.where((c) => c.arabicWord == 'ز ر ف'), hasLength(1));
     expect(cards.length, first.length + 1);
   });
 
@@ -213,6 +213,6 @@ void main() {
     await updaterFor(published()).check();
     await store.reset();
     final cards = await relaunch();
-    expect(cards.where((c) => c.arabicWord == 'ر ق ب'), isEmpty);
+    expect(cards.where((c) => c.arabicWord == 'ز ر ف'), isEmpty);
   });
 }
