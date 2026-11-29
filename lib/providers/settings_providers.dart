@@ -190,3 +190,26 @@ class QuranFirstNotifier extends Notifier<bool> {
 final quranFirstProvider = NotifierProvider<QuranFirstNotifier, bool>(
   QuranFirstNotifier.new,
 );
+
+const _playRootOnFlipKey = 'play_root_on_flip';
+
+/// Whether turning a root face up while studying plays its recorded verb.
+/// On by default. The speaker on the card plays it either way.
+class PlayRootOnFlipNotifier extends Notifier<bool> {
+  @override
+  bool build() {
+    return ref.watch(sharedPreferencesProvider).getBool(_playRootOnFlipKey) ??
+        true;
+  }
+
+  Future<void> set(bool value) async {
+    state = value;
+    await ref
+        .read(sharedPreferencesProvider)
+        .setBool(_playRootOnFlipKey, value);
+  }
+}
+
+final playRootOnFlipProvider = NotifierProvider<PlayRootOnFlipNotifier, bool>(
+  PlayRootOnFlipNotifier.new,
+);

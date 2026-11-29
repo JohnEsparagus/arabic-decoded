@@ -1,5 +1,15 @@
 [
   {
+    "date": "2026-11-28",
+    "title": "Root audio and importing roots",
+    "changes": [
+      "The Frequency list now has 2,764 roots, most common first.",
+      "Paste a list of roots into Campaigns, Roots (the + list button) to add them all to your queue, and keep them as a collection if you like.",
+      "Following links from a word to its root and back no longer piles up pages: one back takes you to where you started.",
+      "Roots now have their own voice: tap the speaker on a root to hear its verb (كَتَبَ for ك ت ب), or hear it as you turn the card over. Switch that off in Settings, Play roots aloud."
+    ]
+  },
+  {
     "date": "2026-11-26",
     "title": "Your own mnemonics",
     "changes": [

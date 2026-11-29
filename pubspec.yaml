@@ -49,6 +49,7 @@ dependencies:
   web: ^1.1.1
   http: ^1.6.0
   crypto: ^3.0.8
+  just_audio: ^0.10.6
 dev_dependencies:
   flutter_test:
     sdk: flutter

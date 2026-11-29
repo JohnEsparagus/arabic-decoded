@@ -4,7 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/flashcard.dart';
+import '../providers/settings_providers.dart';
 import '../providers/study_session_provider.dart';
+import '../providers/tts_providers.dart';
+import '../services/root_audio_player.dart';
 import '../services/scheduler.dart';
 import '../theme/app_theme.dart';
 import '../widgets/card_actions_sheet.dart';
@@ -126,14 +129,36 @@ class _PhaseLabel extends StatelessWidget {
 
 /// A card that turns over to show its back: the Arabic alone on the front,
 /// [FlashcardDetailContent] on the back. Also used by [PracticeScreen].
-class FlipCard extends StatelessWidget {
+///
+/// Turning a root face up plays its recorded verb, as the speaker on its
+/// back does, unless that's switched off in Settings.
+class FlipCard extends ConsumerStatefulWidget {
   const FlipCard({super.key, required this.card, required this.revealed});
 
   final Flashcard card;
   final bool revealed;
 
   @override
+  ConsumerState<FlipCard> createState() => _FlipCardState();
+}
+
+class _FlipCardState extends ConsumerState<FlipCard> {
+  @override
+  void didUpdateWidget(FlipCard old) {
+    super.didUpdateWidget(old);
+    final turnedUp =
+        widget.revealed && !old.revealed && widget.card.id == old.card.id;
+    // Offline there's nothing to fetch, so it just doesn't play.
+    final online = ref.read(onlineProvider).asData?.value ?? false;
+    if (turnedUp && online && ref.read(playRootOnFlipProvider)) {
+      ref.read(rootAudioPlayerProvider).play(widget.card);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final card = widget.card;
+    final revealed = widget.revealed;
     return TweenAnimationBuilder<double>(
       key: ValueKey(card.id),
       tween: Tween(begin: 0, end: revealed ? 1 : 0),

@@ -301,6 +301,43 @@ void main() {
         await _settle(tester);
         expect(find.text('Favorites'), findsOneWidget);
         expect(find.text('New collection'), findsOneWidget);
+
+        // A pasted list of roots goes into the queue, and can be kept as
+        // a collection as well.
+        await tester.tap(find.text('Roots'));
+        await _settle(tester);
+        await tester.tap(find.byTooltip('Import a list of roots'));
+        await _settle(tester);
+        await tester.enterText(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.byType(TextField),
+          ),
+          'كتب، ق و ل\nزرف',
+        );
+        await _settle(tester);
+        expect(find.text('Found 2 roots'), findsOneWidget);
+        expect(find.text('Not found: زرف'), findsOneWidget);
+        await tester.tap(find.text('Save as a collection too'));
+        await _settle(tester);
+        expect(find.text('Add 2 to queue'), findsOneWidget);
+        await tester.enterText(
+          find
+              .descendant(
+                of: find.byType(AlertDialog),
+                matching: find.byType(TextField),
+              )
+              .last,
+          'Week 1',
+        );
+        await _settle(tester);
+        await tester.tap(find.text('Add 2 to queue'));
+        await _settle(tester);
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(find.text('Added 2 roots to your queue'), findsOneWidget);
+        await tester.tap(find.text('Collections'));
+        await _settle(tester);
+        expect(find.text('Week 1'), findsOneWidget);
       });
     },
   );

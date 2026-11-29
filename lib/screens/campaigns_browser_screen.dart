@@ -11,6 +11,7 @@ import '../providers/study_session_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/root_preview_card.dart';
 import '../widgets/tile_grid.dart';
+import '../widgets/import_roots_dialog.dart';
 import '../widgets/selection_bar.dart';
 import 'alphabet_tab.dart';
 import 'collections_tab.dart';
@@ -88,26 +89,38 @@ class _RootsTab extends ConsumerWidget {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-          child: SizedBox(
-            width: double.infinity,
-            child: SegmentedButton<RootsView>(
-              showSelectedIcon: false,
-              style: const ButtonStyle(visualDensity: VisualDensity.compact),
-              segments: const [
-                ButtonSegment(
-                  value: RootsView.campaigns,
-                  label: Text('Campaigns'),
+          padding: const EdgeInsets.fromLTRB(20, 12, 12, 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: SegmentedButton<RootsView>(
+                  showSelectedIcon: false,
+                  style: const ButtonStyle(
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  segments: const [
+                    ButtonSegment(
+                      value: RootsView.campaigns,
+                      label: Text('Campaigns'),
+                    ),
+                    ButtonSegment(
+                      value: RootsView.frequency,
+                      label: Text('Frequency'),
+                    ),
+                  ],
+                  selected: {view},
+                  onSelectionChanged: (selection) => ref
+                      .read(rootsViewProvider.notifier)
+                      .set(selection.single),
                 ),
-                ButtonSegment(
-                  value: RootsView.frequency,
-                  label: Text('Frequency'),
-                ),
-              ],
-              selected: {view},
-              onSelectionChanged: (selection) =>
-                  ref.read(rootsViewProvider.notifier).set(selection.single),
-            ),
+              ),
+              const SizedBox(width: 4),
+              IconButton(
+                icon: const Icon(Icons.playlist_add),
+                tooltip: 'Import a list of roots',
+                onPressed: () => showImportRoots(context),
+              ),
+            ],
           ),
         ),
         Expanded(

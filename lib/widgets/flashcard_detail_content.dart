@@ -72,7 +72,12 @@ class FlashcardDetailContent extends ConsumerWidget {
           ],
           if (card.kind == CardKind.root && card.quranRank != null)
             const _QuranMark(),
-          SpeakButton(text: spokenText(card)),
+          // A root plays its recorded verb; anything else reads aloud
+          // (while that's switched on at all).
+          if (card.kind == CardKind.root)
+            RootAudioButton(card: card)
+          else
+            SpeakButton(text: spokenText(card)),
           const SizedBox(height: 6),
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 4),
