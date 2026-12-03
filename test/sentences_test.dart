@@ -145,10 +145,11 @@ void main() {
       expect(loads, 1);
       expect(await db.countSentences(), 1);
 
-      // A new edition replaces the old one outright.
+      // A new edition replaces the old one outright. (What's stored also
+      // carries the cards' edition: the filters' figures come from them.)
       await importer.importSentences(edition: '2');
       expect(loads, 2);
-      expect(await db.getSentencesVersion(), '2');
+      expect(await db.getSentencesVersion(), startsWith('2:'));
     });
 
     test('a sentence becomes a card only when added, and stops being one '

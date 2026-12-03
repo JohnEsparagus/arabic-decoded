@@ -7,14 +7,14 @@ import '../models/flashcard.dart';
 String rootAudioSlug(String root) =>
     root.split(' ').where((l) => l.isNotEmpty).map((l) => _slug[l]!).join('-');
 
-/// Where [card]'s recorded verb is, or null if it isn't a root or there's
-/// no audio host set yet. A root with no verb in the content has no file;
-/// asking for it fails quietly.
+/// Where [card]'s recording is (its verb, or its first word for a root with
+/// no verb in the content), or null if it isn't a root or there's no audio
+/// host.
 Uri? rootAudioUrl(Flashcard card, {String base = rootAudioBaseUrl}) {
   if (base.isEmpty || card.kind != CardKind.root) return null;
   final letters = card.arabicWord.split(' ');
   if (letters.any((letter) => !_slug.containsKey(letter))) return null;
-  return Uri.parse('$base${rootAudioSlug(card.arabicWord)}.mp3');
+  return Uri.parse('${base}roots/${rootAudioSlug(card.arabicWord)}.mp3');
 }
 
 const _slug = {

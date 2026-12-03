@@ -7,6 +7,7 @@ import '../providers/sentence_providers.dart';
 import '../theme/app_theme.dart';
 import '../widgets/pattern_divider.dart';
 import '../widgets/sentence_text.dart';
+import '../widgets/sentence_filter_sheet.dart';
 import '../widgets/sentence_tile.dart';
 
 /// Reached from the sidebar: the sentence explorer. The whole corpus,
@@ -72,13 +73,21 @@ class _SentencesScreenState extends ConsumerState<SentencesScreen> {
           children: [
             const PatternDivider(),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 10),
-              child: TextField(
-                decoration: InputDecoration(
-                  hintText: 'Search Arabic or English',
-                  prefixIcon: Icon(Icons.search, color: colors.inkMuted),
-                ),
-                onChanged: _onQueryChanged,
+              padding: const EdgeInsets.fromLTRB(20, 20, 12, 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      decoration: InputDecoration(
+                        hintText: 'Search Arabic or English',
+                        prefixIcon: Icon(Icons.search, color: colors.inkMuted),
+                      ),
+                      onChanged: _onQueryChanged,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  const SentenceFilterButton(),
+                ],
               ),
             ),
             Padding(
@@ -99,7 +108,9 @@ class _SentencesScreenState extends ConsumerState<SentencesScreen> {
                       child: explorer.loading
                           ? const CircularProgressIndicator()
                           : Text(
-                              explorer.query.trim().isEmpty
+                              explorer.filter.activeCount > 0
+                                  ? 'No sentences match these filters.'
+                                  : explorer.query.trim().isEmpty
                                   ? 'No sentences yet.'
                                   : 'No matches for "${explorer.query}".',
                               style: TextStyle(color: colors.inkMuted),

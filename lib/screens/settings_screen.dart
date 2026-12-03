@@ -220,10 +220,11 @@ class SettingsScreen extends ConsumerWidget {
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 18,
                       ),
-                      title: const Text('Play roots aloud'),
+                      title: const Text('Play cards aloud'),
                       subtitle: const Text(
-                        'Hear a root\'s verb when you turn its card over. '
-                        'The speaker on the card works either way.',
+                        'Hear a card when you turn it over: a root\'s '
+                        'verb, a word, a letter or a sentence. The speaker '
+                        'on the card works either way.',
                       ),
                       secondary: Icon(
                         Icons.volume_up_outlined,

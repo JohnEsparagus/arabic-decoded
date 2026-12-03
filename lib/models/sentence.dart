@@ -1,3 +1,16 @@
+import '../utils/sentence_stats.dart';
+
+/// A sentence of the corpus as it's loaded: its text, what it's searched
+/// by (`search`, and the word keys it's indexed under), and what the
+/// filters go by.
+typedef SentenceRow = ({
+  String arabic,
+  String english,
+  String search,
+  Set<String> keys,
+  SentenceStats stats,
+});
+
 /// One sentence of the corpus, with where it stands for this user. The
 /// corpus is content: it's bundled with the app and can run to thousands
 /// of sentences, so it lives in a table of its own that's read a page at a

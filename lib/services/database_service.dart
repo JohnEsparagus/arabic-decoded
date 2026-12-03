@@ -8,6 +8,7 @@ import '../models/deck.dart';
 import '../models/flashcard.dart';
 import '../models/review_log_entry.dart';
 import '../models/sentence.dart';
+import '../models/sentence_filter.dart';
 import '../models/synced_extras.dart';
 import '../utils/arabic_normalize.dart';
 import 'platform_database.dart';
@@ -60,7 +61,7 @@ class DatabaseService {
     _resolvedPath = path;
     return openDatabase(
       path,
-      version: 15,
+      version: 16,
       // sqflite's default `singleInstance: true` caches connections keyed
       // by the literal path string. That's harmless for the app's real
       // on-disk path (only ever opened once, by the DatabaseService
@@ -290,6 +291,23 @@ class DatabaseService {
             'ALTER TABLE flashcards ADD COLUMN my_mnemonic TEXT',
           );
         }
+        if (oldVersion < 16) {
+          // What the sentence filters go by (see SentenceFilter). Filled
+          // in when the corpus next loads, which its new edition string
+          // forces.
+          // A database upgraded from before the corpus existed has just
+          // made the table with them, so only what's missing is added.
+          final existing = {
+            for (final row in await db.rawQuery('PRAGMA table_info(sentences)'))
+              row['name'],
+          };
+          for (final column in _sentenceStatsColumns.split(', ')) {
+            if (!existing.contains(column.split(' ').first)) {
+              await db.execute('ALTER TABLE sentences ADD COLUMN $column');
+            }
+          }
+          await _createSentenceRootsTable(db);
+        }
       },
     );
   }
@@ -340,9 +358,11 @@ class DatabaseService {
         id INTEGER PRIMARY KEY,
         arabic TEXT NOT NULL UNIQUE,
         english TEXT NOT NULL,
-        search TEXT NOT NULL
+        search TEXT NOT NULL,
+        $_sentenceStatsColumns
       )
     ''');
+    await _createSentenceRootsTable(db);
     // Which sentences each word appears in. Clustered on the word, so
     // "every sentence with this word" is one short range read however big
     // the corpus gets.
@@ -361,6 +381,24 @@ class DatabaseService {
       'CREATE INDEX idx_flashcards_arabic_word ON flashcards (arabic_word)',
     );
   }
+
+  /// What [SentenceFilter] goes by for each sentence (see
+  /// `SentenceStats`). Defaults are for rows from before they existed.
+  static const _sentenceStatsColumns =
+      'word_count INTEGER NOT NULL DEFAULT 0, '
+      'rarest_rank INTEGER NOT NULL DEFAULT 0, '
+      'unlinked INTEGER NOT NULL DEFAULT 0, '
+      'root_count INTEGER NOT NULL DEFAULT 0';
+
+  /// The roots each sentence's words come from, for "how much of it does
+  /// the user know", which changes with their progress so can't be stored.
+  static Future<void> _createSentenceRootsTable(Database db) => db.execute('''
+    CREATE TABLE IF NOT EXISTS sentence_roots (
+      sentence_id INTEGER NOT NULL,
+      root TEXT NOT NULL,
+      PRIMARY KEY (sentence_id, root)
+    ) WITHOUT ROWID
+  ''');
 
   static Future<void> _createContentFilesTable(Database db) async {
     await db.execute('''
@@ -1474,13 +1512,76 @@ class DatabaseService {
   ''';
 
   /// A sentence together with its flashcard's state, if it has one.
-  static const _selectSentences = '''
-    SELECT s.id, s.arabic, s.english,
-           f.id AS card_id, f.is_new, f.queued_at
+  static const _fromSentences = '''
     FROM sentences s
     LEFT JOIN flashcards f
       ON f.arabic_word = s.arabic AND f.kind = 'sentence'
   ''';
+
+  static const _selectSentences =
+      '''
+    SELECT s.id, s.arabic, s.english,
+           f.id AS card_id, f.is_new, f.queued_at
+    $_fromSentences
+  ''';
+
+  /// The WHERE clause for [search] (already folded the way the `search`
+  /// column is) and [filter], with its arguments. Shared by the page and
+  /// the count, so the two always agree.
+  static (String, List<Object>) _sentenceWhere(
+    String search,
+    SentenceFilter filter,
+  ) {
+    final conditions = <String>[];
+    final args = <Object>[];
+    void add(String condition, [List<Object> values = const []]) {
+      conditions.add(condition);
+      args.addAll(values);
+    }
+
+    if (search.isNotEmpty) {
+      add("s.search LIKE ? ESCAPE '!'", ['%${_escapeLike(search)}%']);
+    }
+    final length = filter.length;
+    if (length.min != null) add('s.word_count >= ?', [length.min!]);
+    if (length.max != null) add('s.word_count <= ?', [length.max!]);
+    final difficulty = filter.difficulty;
+    if (difficulty.minRank != null) {
+      add('s.rarest_rank >= ?', [difficulty.minRank!]);
+    }
+    if (difficulty.maxRank != null) {
+      add('s.rarest_rank <= ?', [difficulty.maxRank!]);
+    }
+    if (filter.unknownRoots.maxPercent case final percent?) {
+      // Unknown: words the app doesn't teach, and roots not learnt yet.
+      add(
+        '''
+        (s.unlinked + (
+          SELECT COUNT(*) FROM sentence_roots r
+          WHERE r.sentence_id = s.id AND NOT EXISTS (
+            SELECT 1 FROM flashcards k
+            WHERE k.arabic_word = r.root AND k.kind = 'root' AND k.is_new = 0
+          )
+        )) * 100 <= ? * (s.unlinked + s.root_count)
+      ''',
+        [percent],
+      );
+    }
+    switch (filter.status) {
+      case SentenceStatus.any:
+        break;
+      case SentenceStatus.notAdded:
+        add('f.id IS NULL');
+      case SentenceStatus.queued:
+        add('f.is_new = 1 AND f.queued_at IS NOT NULL');
+      case SentenceStatus.studying:
+        add('f.is_new = 0');
+    }
+    return (
+      conditions.isEmpty ? '' : 'WHERE ${conditions.join(' AND ')}',
+      args,
+    );
+  }
 
   // ---- Downloaded content ---------------------------------------------------
 
@@ -1549,8 +1650,7 @@ class DatabaseService {
   /// thousand sentences load in one go and a crash halfway leaves the old
   /// corpus in place. Flashcards made from sentences aren't touched.
   Future<void> replaceSentences(
-    List<({String arabic, String english, String search, Set<String> keys})>
-    sentences, {
+    List<SentenceRow> sentences, {
     required String version,
   }) async {
     final db = await database;
@@ -1559,7 +1659,20 @@ class DatabaseService {
     // under 999 values, the most an older Android SQLite allows.
     final sentenceRows = [
       for (final (index, sentence) in sentences.indexed)
-        [index + 1, sentence.arabic, sentence.english, sentence.search],
+        [
+          index + 1,
+          sentence.arabic,
+          sentence.english,
+          sentence.search,
+          sentence.stats.wordCount,
+          sentence.stats.rarestRank,
+          sentence.stats.unlinked,
+          sentence.stats.roots.length,
+        ],
+    ];
+    final rootRows = [
+      for (final (index, sentence) in sentences.indexed)
+        for (final root in sentence.stats.roots) [index + 1, root],
     ];
     final wordRows = [
       for (final (index, sentence) in sentences.indexed)
@@ -1567,11 +1680,18 @@ class DatabaseService {
     ];
     await db.transaction((txn) async {
       await txn.delete('sentence_words');
+      await txn.delete('sentence_roots');
       await txn.delete('sentences');
       await _insertMany(
         txn,
-        'INSERT OR IGNORE INTO sentences (id, arabic, english, search)',
+        'INSERT OR IGNORE INTO sentences (id, arabic, english, search, '
+        'word_count, rarest_rank, unlinked, root_count)',
         sentenceRows,
+      );
+      await _insertMany(
+        txn,
+        'INSERT OR IGNORE INTO sentence_roots (sentence_id, root)',
+        rootRows,
       );
       await _insertMany(
         txn,
@@ -1611,21 +1731,20 @@ class DatabaseService {
   }
 
   /// One page of the corpus in its own order: [limit] sentences starting
-  /// [offset] in, narrowed to those containing [search] if that's given.
-  /// [search] must already be folded the way the `search` column is.
+  /// [offset] in, narrowed to those containing [search] if that's given
+  /// and to what [filter] lets through. [search] must already be folded
+  /// the way the `search` column is.
   Future<List<Sentence>> searchSentences({
     String search = '',
+    SentenceFilter filter = SentenceFilter.none,
     required int limit,
     int offset = 0,
   }) async {
     final db = await database;
+    final (where, args) = _sentenceWhere(search, filter);
     final rows = await db.rawQuery(
-      '''
-      $_selectSentences
-      ${search.isEmpty ? '' : "WHERE s.search LIKE ? ESCAPE '!'"}
-      ORDER BY s.id LIMIT ? OFFSET ?
-      ''',
-      [if (search.isNotEmpty) '%${_escapeLike(search)}%', limit, offset],
+      '$_selectSentences $where ORDER BY s.id LIMIT ? OFFSET ?',
+      [...args, limit, offset],
     );
     return rows.map(Sentence.fromMap).toList();
   }
@@ -1652,10 +1771,16 @@ class DatabaseService {
     return rows.map(Sentence.fromMap).toList();
   }
 
-  Future<int> countSentences() async {
+  /// How many sentences [searchSentences] would page through, given the
+  /// same [search] and [filter]: the whole corpus with neither.
+  Future<int> countSentences({
+    String search = '',
+    SentenceFilter filter = SentenceFilter.none,
+  }) async {
     final db = await database;
+    final (where, args) = _sentenceWhere(search, filter);
     return Sqflite.firstIntValue(
-      await db.rawQuery('SELECT COUNT(*) FROM sentences'),
+      await db.rawQuery('SELECT COUNT(*) $_fromSentences $where', args),
     )!;
   }
 
@@ -1675,7 +1800,14 @@ class DatabaseService {
       whereArgs: [sentenceId],
     );
     if (row.isEmpty) return null;
-    final arabic = row.single['arabic'] as String;
+    return setSentenceTextQueued(row.single['arabic'] as String, queued);
+  }
+
+  /// [setSentenceQueued] for the sentence whose Arabic is [arabic] (each
+  /// sentence's text is unique), for when there's a sentence card at hand
+  /// rather than a corpus row.
+  Future<int?> setSentenceTextQueued(String arabic, bool queued) async {
+    final db = await database;
     final deck = await getOrCreateDeck(
       sentencesSource.deckName,
       description: sentencesSource.description,

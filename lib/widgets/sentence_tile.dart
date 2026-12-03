@@ -2,14 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/sentence.dart';
+import '../providers/card_index_provider.dart';
 import '../providers/sentence_providers.dart';
+import '../screens/word_detail_screen.dart';
 import '../theme/app_theme.dart';
+import '../utils/speech_audio.dart';
 import 'sentence_text.dart';
 import 'speak_button.dart';
 
 /// One sentence of the corpus: the Arabic with its words marked by how
-/// well they're known, the English, and a button that puts it in the
-/// study queue (or takes it back out).
+/// well they're known (each opening its card), the English, and a button
+/// that puts it in the study queue (or takes it back out). Tapping the
+/// sentence opens it as a card.
 ///
 /// [dense] drops the card around it, for use inside another card.
 class SentenceTile extends ConsumerWidget {
@@ -39,7 +43,7 @@ class SentenceTile extends ConsumerWidget {
             ],
           ),
         ),
-        SpeakButton(text: sentence.arabic),
+        SpeakButton(url: speechAudioUrl(SpeechKind.sentence, sentence.arabic)),
         // Once it's being studied there's nothing left to add.
         if (sentence.isStudied)
           Padding(
@@ -63,16 +67,27 @@ class SentenceTile extends ConsumerWidget {
           ),
       ],
     );
+    // Tapping the sentence opens it as a card; its words and buttons
+    // handle their own taps first.
+    void open() =>
+        openCard(context, ref.read(cardIndexProvider).forSentence(sentence));
     if (dense) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: content,
+      return InkWell(
+        onTap: open,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: content,
+        ),
       );
     }
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(18, 10, 6, 10),
-        child: content,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: open,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 10, 6, 10),
+          child: content,
+        ),
       ),
     );
   }

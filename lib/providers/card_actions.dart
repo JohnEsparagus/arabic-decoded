@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/flashcard.dart';
+import 'card_index_provider.dart';
 import 'database_providers.dart';
+import 'sentence_providers.dart';
 import 'study_session_provider.dart';
 import 'sync_providers.dart';
 
@@ -26,16 +28,9 @@ final cardSelectionProvider = NotifierProvider<CardSelectionNotifier, Set<int>>(
   CardSelectionNotifier.new,
 );
 
-/// The latest copy of a card, since its star or queue state may have changed
-/// since whichever list it came from was loaded.
+/// The latest copy of a card (see [CardIndex.current]).
 Flashcard currentCopy(WidgetRef ref, Flashcard card) =>
-    ref
-        .watch(allFlashcardsProvider)
-        .asData
-        ?.value
-        .where((other) => other.id == card.id)
-        .firstOrNull ??
-    card;
+    ref.watch(cardIndexProvider).current(card);
 
 /// The things a user can do to a card by hand, each followed by the
 /// refreshes it needs so every screen showing that card catches up.
@@ -46,8 +41,13 @@ class CardActions {
 
   final WidgetRef _ref;
 
-  /// Adds a card to the study queue, or takes it out again.
+  /// Adds a card to the study queue, or takes it out again. A sentence
+  /// goes through [queueSentence], which makes or removes its card.
   Future<void> setQueued(Flashcard card, bool queued) async {
+    if (card.kind == CardKind.sentence) {
+      await queueSentence(_ref, card.arabicWord, queued);
+      return;
+    }
     await _ref.read(flashcardRepositoryProvider).setQueued(card.id!, queued);
     _refresh(queueChanged: true);
   }

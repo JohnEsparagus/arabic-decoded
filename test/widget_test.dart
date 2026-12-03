@@ -116,6 +116,53 @@ void main() {
         await tester.tap(find.byTooltip('In your queue. Tap to remove'));
         await _settle(tester);
         expect(find.byTooltip('In your queue. Tap to remove'), findsNothing);
+
+        // A word in a sentence opens its card.
+        await tester.tapOnText(find.textRange.ofSubstring('كتب').first);
+        await _settle(tester);
+        expect(find.text('kataba'), findsOneWidget);
+        await tester.pageBack();
+        await _settle(tester);
+
+        // The sentence itself opens as a card, and can be queued from
+        // there like any card; the list then shows it queued too.
+        await tester.tap(find.text('The student wrote a letter.'));
+        await _settle(tester);
+        expect(find.text('Sentence'), findsOneWidget);
+        expect(find.byTooltip('Card options'), findsNothing);
+        await tester.tap(find.text('Add to queue'));
+        await _settle(tester);
+        expect(find.text('In your queue'), findsOneWidget);
+        expect(find.byTooltip('Card options'), findsOneWidget);
+        await tester.tap(find.text('In your queue'));
+        await _settle(tester);
+        expect(find.text('Add to queue'), findsOneWidget);
+        await tester.pageBack();
+        await _settle(tester);
+        expect(find.byTooltip('In your queue. Tap to remove'), findsNothing);
+
+        // The filter menu narrows the list as choices are made, and says
+        // how many sentences are left.
+        final everything = tester
+            .widget<Text>(find.textContaining(' sentences'))
+            .data;
+        await tester.tap(find.byTooltip('Filter sentences'));
+        await _settle(tester);
+        await tester.tap(find.widgetWithText(ChoiceChip, 'Short'));
+        await _settle(tester);
+        expect(find.text('Up to 4 words'), findsOneWidget);
+        await tester.tap(find.textContaining('Show '));
+        await _settle(tester);
+        expect(find.text('1'), findsOneWidget); // the badge
+        expect(find.text(everything!), findsNothing);
+        await tester.tap(find.byTooltip('Filter sentences'));
+        await _settle(tester);
+        await tester.tap(find.text('Clear all'));
+        await _settle(tester);
+        await tester.tap(find.textContaining('Show '));
+        await _settle(tester);
+        expect(find.text(everything), findsOneWidget);
+
         await tester.pageBack();
         await _settle(tester);
 

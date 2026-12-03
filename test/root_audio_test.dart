@@ -1,6 +1,8 @@
 import 'package:arabic_decoded/models/flashcard.dart';
 import 'package:arabic_decoded/providers/settings_providers.dart';
+import 'package:arabic_decoded/services/card_audio_player.dart';
 import 'package:arabic_decoded/utils/root_audio.dart';
+import 'package:arabic_decoded/utils/speech_audio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -28,7 +30,7 @@ void main() {
     const base = 'https://audio.example/';
     expect(
       rootAudioUrl(_card('ك ت ب', CardKind.root), base: base).toString(),
-      'https://audio.example/k-t-b.mp3',
+      'https://audio.example/roots/k-t-b.mp3',
     );
     expect(rootAudioUrl(_card('كَتَبَ', CardKind.word), base: base), isNull);
     expect(rootAudioUrl(_card('ك ت ب', CardKind.root), base: ''), isNull);
@@ -53,4 +55,33 @@ void main() {
       later.dispose();
     },
   );
+
+  // The same names tool/generate_audio.py gives what it records.
+  test('everything but a root is named by a hash of what it says', () {
+    expect(speechFileName('كَتَبَ'), '1a31c3cbb834d28d');
+    expect(speechFileName('بَاء'), '76c0ac485bc717a6');
+    expect(speechFileName('كتب الطالب رسالة.'), '8122108a64b9996a');
+    expect(
+      speechAudioUrl(
+        SpeechKind.sentence,
+        'كتب الطالب رسالة.',
+        base: 'https://audio.example/',
+      ).toString(),
+      'https://audio.example/sentences/8122108a64b9996a.mp3',
+    );
+  });
+
+  test('each kind of card plays from its own folder', () {
+    String? folderOf(Flashcard card) =>
+        cardAudioUrl(card)?.pathSegments.reversed.skip(1).first;
+    expect(folderOf(_card('ك ت ب', CardKind.root)), 'roots');
+    expect(folderOf(_card('كَتَبَ', CardKind.word)), 'words');
+    expect(folderOf(_card('فَاعِل', CardKind.pattern)), 'words');
+    expect(folderOf(_card('ب', CardKind.letter)), 'letters');
+    expect(
+      folderOf(_card('كتب الطالب رسالة.', CardKind.sentence)),
+      'sentences',
+    );
+    expect(cardAudioUrl(_card('Read once', CardKind.info)), isNull);
+  });
 }

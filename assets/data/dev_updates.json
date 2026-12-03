@@ -1,5 +1,17 @@
 [
   {
+    "date": "2026-11-30",
+    "title": "Sound on every card, and tappable sentences",
+    "changes": [
+      "Words, letters, example sentences and the sentence library can all be heard now, as well as roots: tap the speaker on any of them.",
+      "Every root has a recording; ones without a verb say their first word.",
+      "Settings, Play cards aloud: hear each card as you turn it over.",
+      "Tap any word in a sentence to open its card, in the sentence library, on cards, and after turning a sentence card over.",
+      "Tap a sentence to open it as a card, and add it to your queue from there.",
+      "Filter the sentence library by length, difficulty (how common its rarest root is), how many of its roots you don't know yet, and whether it's in your queue."
+    ]
+  },
+  {
     "date": "2026-11-28",
     "title": "Root audio and importing roots",
     "changes": [

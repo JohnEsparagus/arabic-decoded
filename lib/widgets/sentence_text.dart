@@ -1,20 +1,24 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../providers/sentence_providers.dart';
+import '../providers/card_index_provider.dart';
+import '../screens/word_detail_screen.dart';
 import '../theme/app_theme.dart';
 import '../utils/mastery_level.dart';
 import '../utils/sentence_tokens.dart';
 
-/// An Arabic sentence with each word the user is studying underlined in
-/// the colour of how well they know it (the same colours as the stats
-/// chart). Words the app doesn't teach, or that haven't been started, are
-/// left plain.
+/// An Arabic sentence whose words link to their cards: each word the app
+/// teaches can be tapped to open that word's page (see [openCard]), and
+/// the ones being studied are underlined in the colour of how well
+/// they're known (the same colours as the stats chart). A word the app
+/// teaches but hasn't been started gets a faint underline, so it's clear
+/// it can be tapped.
 ///
 /// The colour is an underline rather than the text colour so the sentence
 /// stays as readable as any other, and so it isn't colour alone doing the
 /// telling: an underlined word is one being learned.
-class SentenceText extends ConsumerWidget {
+class SentenceText extends ConsumerStatefulWidget {
   const SentenceText(
     this.sentence, {
     super.key,
@@ -27,46 +31,69 @@ class SentenceText extends ConsumerWidget {
   final TextAlign textAlign;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final levels = ref.watch(wordMasteryProvider);
-    final base = arabicTextStyle(
-      context,
-      fontSize: fontSize,
-      fontWeight: FontWeight.w400,
-      color: context.colors.ink,
-    );
+  ConsumerState<SentenceText> createState() => _SentenceTextState();
+}
 
-    MasteryLevel? levelOf(String word) {
-      for (final key in wordKeys(word)) {
-        final level = levels[key];
-        if (level != null && level != MasteryLevel.unlearned) return level;
-      }
-      return null;
+class _SentenceTextState extends ConsumerState<SentenceText> {
+  /// One per linked word, made fresh each build; the old ones are let go
+  /// first, as a [TapGestureRecognizer] has to be.
+  final _taps = <TapGestureRecognizer>[];
+
+  void _releaseTaps() {
+    for (final tap in _taps) {
+      tap.dispose();
+    }
+    _taps.clear();
+  }
+
+  @override
+  void dispose() {
+    _releaseTaps();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final index = ref.watch(cardIndexProvider);
+    _releaseTaps();
+
+    TextSpan word(String text) {
+      final card = index.wordIn(text);
+      if (card == null) return TextSpan(text: text);
+      final level = masteryLevelOf(card);
+      final started = level != MasteryLevel.unlearned;
+      final tap = TapGestureRecognizer()..onTap = () => openCard(context, card);
+      _taps.add(tap);
+      return TextSpan(
+        text: text,
+        recognizer: tap,
+        mouseCursor: SystemMouseCursors.click,
+        style: TextStyle(
+          decoration: TextDecoration.underline,
+          decorationColor: started
+              ? masteryChartColor(context, level)
+              : colors.cardBorder,
+          decorationThickness: started ? 2.5 : 1.5,
+        ),
+      );
     }
 
     return Text.rich(
       TextSpan(
         children: [
-          for (final piece in splitSentence(sentence))
-            if (piece.isWord && levelOf(piece.text) != null)
-              TextSpan(
-                text: piece.text,
-                style: TextStyle(
-                  decoration: TextDecoration.underline,
-                  decorationColor: masteryChartColor(
-                    context,
-                    levelOf(piece.text)!,
-                  ),
-                  decorationThickness: 2.5,
-                ),
-              )
-            else
-              TextSpan(text: piece.text),
+          for (final piece in splitSentence(widget.sentence))
+            piece.isWord ? word(piece.text) : TextSpan(text: piece.text),
         ],
       ),
-      style: base,
+      style: arabicTextStyle(
+        context,
+        fontSize: widget.fontSize,
+        fontWeight: FontWeight.w400,
+        color: colors.ink,
+      ),
       textDirection: TextDirection.rtl,
-      textAlign: textAlign,
+      textAlign: widget.textAlign,
     );
   }
 }

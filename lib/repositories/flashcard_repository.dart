@@ -1,5 +1,6 @@
 import '../models/deck.dart';
 import '../models/flashcard.dart';
+import '../models/sentence.dart';
 
 /// The single source of truth every provider/service reads and writes
 /// decks and flashcards through, instead of talking to storage directly.
@@ -78,8 +79,7 @@ abstract class FlashcardRepository {
 
   Future<String?> getSentencesVersion();
   Future<void> replaceSentences(
-    List<({String arabic, String english, String search, Set<String> keys})>
-    sentences, {
+    List<SentenceRow> sentences, {
     required String version,
   });
 }

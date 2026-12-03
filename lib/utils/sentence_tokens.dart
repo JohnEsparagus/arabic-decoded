@@ -88,3 +88,23 @@ Set<String> sentenceKeys(String sentence) {
       if (piece.isWord) ...wordKeys(piece.text),
   };
 }
+
+/// The small words a sentence is held together with: prepositions,
+/// pronouns, particles, question words. They're part of reading any
+/// sentence rather than roots to learn, so the sentence filters leave them
+/// out (see `sentenceStats`).
+bool isGrammarWord(String word) => _grammarWords.contains(wordKey(word));
+
+final _grammarWords = {
+  for (final word in const [
+    'في', 'من', 'إلى', 'على', 'عن', 'مع', 'منذ', 'عند', 'لدى', 'حتى', //
+    'أن', 'إن', 'لأن', 'كي', 'لو', 'إذا', 'إذ', 'كما', 'ثم', 'أو', 'بل', //
+    'لكن', 'و', 'لا', 'لم', 'لن', 'ليس', 'قد', 'لقد', 'ما', 'هل', 'يا', //
+    'نعم', 'كل', 'أي', 'هنا', 'هناك', 'هذا', 'هذه', 'ذلك', 'تلك', //
+    'هؤلاء', 'الذي', 'التي', 'الذين', 'أنا', 'أنت', 'أنتم', 'نحن', 'هو', //
+    'هي', 'هم', 'لي', 'لك', 'له', 'لها', 'لنا', 'لهم', 'بي', 'بك', 'به', //
+    'بها', 'لماذا', 'ماذا', 'متى', 'أين', 'كيف', 'كم', //
+    'الآن', 'جدا', 'فقط', 'عندما', 'عليك', 'إنه', 'أنه', 'لست', //
+  ])
+    wordKey(word),
+};

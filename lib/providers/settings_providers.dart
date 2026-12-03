@@ -20,6 +20,8 @@ const _studyAlphabetKey = 'settings.study_alphabet';
 const _dailyGoalKey = 'settings.daily_goal';
 const _arabicFontKey = 'settings.arabic_font';
 const _quranFirstKey = 'settings.quran_first';
+// Saved without the settings. prefix since its first release; kept so.
+const _playRootOnFlipKey = 'play_root_on_flip';
 
 /// Default daily cap on never-studied cards, used until the user changes it
 /// from Settings.
@@ -31,22 +33,29 @@ const defaultMaxNewCardsPerDay = 10;
 const minNewCardsPerDay = 0;
 const maxNewCardsPerDayLimit = 100;
 
-/// Whether night mode is on. Defaults to off (the parchment/manuscript
-/// look) until the user opts in from Settings.
-class DarkModeNotifier extends Notifier<bool> {
+/// An on/off setting saved on the device under [key], [defaultValue] until
+/// the user changes it. Every switch in Settings is one of these, so they
+/// all read and save the same way.
+class BoolSetting extends Notifier<bool> {
+  BoolSetting(this.key, {required this.defaultValue});
+
+  final String key;
+  final bool defaultValue;
+
   @override
-  bool build() {
-    return ref.watch(sharedPreferencesProvider).getBool(_darkModeKey) ?? false;
-  }
+  bool build() =>
+      ref.watch(sharedPreferencesProvider).getBool(key) ?? defaultValue;
 
   Future<void> set(bool value) async {
     state = value;
-    await ref.read(sharedPreferencesProvider).setBool(_darkModeKey, value);
+    await ref.read(sharedPreferencesProvider).setBool(key, value);
   }
 }
 
-final darkModeProvider = NotifierProvider<DarkModeNotifier, bool>(
-  DarkModeNotifier.new,
+/// Whether night mode is on. Defaults to off (the parchment/manuscript
+/// look) until the user opts in from Settings.
+final darkModeProvider = NotifierProvider<BoolSetting, bool>(
+  () => BoolSetting(_darkModeKey, defaultValue: false),
 );
 
 /// How many never-studied cards can be introduced in a single day, across
@@ -85,42 +94,16 @@ final maxNewCardsPerDayProvider =
 /// cards keep their progress and stay browsable, they just stop coming up
 /// until it's switched back on. `StudySessionNotifier` watches this the same way it
 /// watches the daily cap, so the queue changes straight away.
-class StudyWordsNotifier extends Notifier<bool> {
-  @override
-  bool build() {
-    return ref.watch(sharedPreferencesProvider).getBool(_studyWordsKey) ??
-        false;
-  }
-
-  Future<void> set(bool value) async {
-    state = value;
-    await ref.read(sharedPreferencesProvider).setBool(_studyWordsKey, value);
-  }
-}
-
-final studyWordsProvider = NotifierProvider<StudyWordsNotifier, bool>(
-  StudyWordsNotifier.new,
+final studyWordsProvider = NotifierProvider<BoolSetting, bool>(
+  () => BoolSetting(_studyWordsKey, defaultValue: false),
 );
 
 /// Whether the alphabet is part of the study queue. Off by default: most
 /// people opening an app about roots can already read the script. On, the
 /// 28 letters are taught before any root, and come back for review like
 /// any other card.
-class StudyAlphabetNotifier extends Notifier<bool> {
-  @override
-  bool build() {
-    return ref.watch(sharedPreferencesProvider).getBool(_studyAlphabetKey) ??
-        false;
-  }
-
-  Future<void> set(bool value) async {
-    state = value;
-    await ref.read(sharedPreferencesProvider).setBool(_studyAlphabetKey, value);
-  }
-}
-
-final studyAlphabetProvider = NotifierProvider<StudyAlphabetNotifier, bool>(
-  StudyAlphabetNotifier.new,
+final studyAlphabetProvider = NotifierProvider<BoolSetting, bool>(
+  () => BoolSetting(_studyAlphabetKey, defaultValue: false),
 );
 
 /// The choices offered for the daily goal, and the one used until the
@@ -174,42 +157,12 @@ final arabicFontProvider = NotifierProvider<ArabicFontNotifier, ArabicFont>(
 /// go ahead of everything else among new cards. Off by default; the Quran
 /// list is always there to browse either way, and shows progress on roots
 /// learned in any campaign.
-class QuranFirstNotifier extends Notifier<bool> {
-  @override
-  bool build() {
-    return ref.watch(sharedPreferencesProvider).getBool(_quranFirstKey) ??
-        false;
-  }
-
-  Future<void> set(bool value) async {
-    state = value;
-    await ref.read(sharedPreferencesProvider).setBool(_quranFirstKey, value);
-  }
-}
-
-final quranFirstProvider = NotifierProvider<QuranFirstNotifier, bool>(
-  QuranFirstNotifier.new,
+final quranFirstProvider = NotifierProvider<BoolSetting, bool>(
+  () => BoolSetting(_quranFirstKey, defaultValue: false),
 );
 
-const _playRootOnFlipKey = 'play_root_on_flip';
-
-/// Whether turning a root face up while studying plays its recorded verb.
+/// Whether turning a card face up while studying plays its recording.
 /// On by default. The speaker on the card plays it either way.
-class PlayRootOnFlipNotifier extends Notifier<bool> {
-  @override
-  bool build() {
-    return ref.watch(sharedPreferencesProvider).getBool(_playRootOnFlipKey) ??
-        true;
-  }
-
-  Future<void> set(bool value) async {
-    state = value;
-    await ref
-        .read(sharedPreferencesProvider)
-        .setBool(_playRootOnFlipKey, value);
-  }
-}
-
-final playRootOnFlipProvider = NotifierProvider<PlayRootOnFlipNotifier, bool>(
-  PlayRootOnFlipNotifier.new,
+final playRootOnFlipProvider = NotifierProvider<BoolSetting, bool>(
+  () => BoolSetting(_playRootOnFlipKey, defaultValue: true),
 );

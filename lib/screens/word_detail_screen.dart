@@ -51,13 +51,7 @@ class WordDetailScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(_title),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.more_vert),
-            tooltip: 'Card options',
-            onPressed: () => showCardActions(context, card),
-          ),
-        ],
+        actions: [_OptionsButton(card: card)],
       ),
       body: SafeArea(
         child: Padding(
@@ -77,6 +71,26 @@ class WordDetailScreen extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The menu that holding a card brings up, from the title bar. Not there
+/// for a sentence that isn't a card yet: it becomes one when it's added to
+/// the queue, and the menu appears then.
+class _OptionsButton extends ConsumerWidget {
+  const _OptionsButton({required this.card});
+
+  final Flashcard card;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final current = currentCopy(ref, card);
+    if (current.id == null) return const SizedBox.shrink();
+    return IconButton(
+      icon: const Icon(Icons.more_vert),
+      tooltip: 'Card options',
+      onPressed: () => showCardActions(context, current),
     );
   }
 }

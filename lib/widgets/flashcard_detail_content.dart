@@ -7,7 +7,8 @@ import '../providers/database_providers.dart';
 import '../providers/sentence_providers.dart';
 import '../screens/word_detail_screen.dart';
 import '../theme/app_theme.dart';
-import '../utils/spoken_text.dart';
+import '../services/card_audio_player.dart';
+import '../utils/speech_audio.dart';
 import 'card_actions_sheet.dart';
 import 'gold_diamond.dart';
 import 'sentence_text.dart';
@@ -72,12 +73,7 @@ class FlashcardDetailContent extends ConsumerWidget {
           ],
           if (card.kind == CardKind.root && card.quranRank != null)
             const _QuranMark(),
-          // A root plays its recorded verb; anything else reads aloud
-          // (while that's switched on at all).
-          if (card.kind == CardKind.root)
-            RootAudioButton(card: card)
-          else
-            SpeakButton(text: spokenText(card)),
+          SpeakButton(url: cardAudioUrl(card)),
           const SizedBox(height: 6),
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 4),
@@ -111,17 +107,22 @@ class FlashcardDetailContent extends ConsumerWidget {
             const SizedBox(height: 20),
             const Divider(),
             const SizedBox(height: 12),
-            Text(
-              card.exampleSentence,
-              textAlign: TextAlign.center,
-              textDirection: TextDirection.rtl,
-              style: arabicTextStyle(
-                context,
-                fontSize: arabicExample ? 22 : 18,
-                fontWeight: FontWeight.w400,
-                color: arabicExample ? colors.ink : colors.inkMuted,
+            // A real piece of Arabic links its words like any sentence; a
+            // root's English example stays plain.
+            if (arabicExample)
+              SentenceText(card.exampleSentence, textAlign: TextAlign.center)
+            else
+              Text(
+                card.exampleSentence,
+                textAlign: TextAlign.center,
+                textDirection: TextDirection.rtl,
+                style: arabicTextStyle(
+                  context,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w400,
+                  color: colors.inkMuted,
+                ),
               ),
-            ),
             if (card.exampleTranslation != null &&
                 card.exampleTranslation!.isNotEmpty) ...[
               const SizedBox(height: 4),
@@ -130,7 +131,9 @@ class FlashcardDetailContent extends ConsumerWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(color: colors.inkMuted),
               ),
-              SpeakButton(text: card.exampleSentence),
+              SpeakButton(
+                url: speechAudioUrl(SpeechKind.example, card.exampleSentence),
+              ),
             ],
           ],
           if (card.kind == CardKind.root) ..._wordsFromRoot(allCards, colors),

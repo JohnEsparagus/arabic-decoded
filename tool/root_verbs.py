@@ -93,6 +93,15 @@ def root_verbs():
     return out
 
 
+def root_spoken():
+    """{root: what its recording says}: its verb (see root_verbs), or for a
+    root with none, the first word it lists (أَبَدًا for أ ب د), so every
+    root with any words has a recording."""
+    words = root_words()
+    return {root: verb or (words[root] or [None])[0]
+            for root, verb in root_verbs().items()}
+
+
 if __name__ == '__main__':
     verbs = root_verbs()
     missing = sorted(root for root, verb in verbs.items() if verb is None)
@@ -100,4 +109,4 @@ if __name__ == '__main__':
                    if verb and is_form_one(verb, root.split()))
     print(f'{len(verbs)} roots: {form_one} with a Form I verb, '
           f'{len(verbs) - form_one - len(missing)} with another verb, '
-          f'{len(missing)} with none')
+          f'{len(missing)} with none (these say their first word)')

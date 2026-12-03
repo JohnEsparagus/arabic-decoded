@@ -2,29 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/flashcard.dart';
 import '../models/sentence.dart';
+import '../models/sentence_filter.dart';
 import '../utils/arabic_normalize.dart';
-import '../utils/mastery_level.dart';
 import 'database_providers.dart';
 import 'study_session_provider.dart';
-
-/// How well each word the app teaches is known, keyed by the word with its
-/// vowel marks stripped (the form `wordKeys` produces). It's what colours
-/// the words of a sentence. Built once per change to the cards, from the
-/// few hundred word cards, not per sentence.
-final wordMasteryProvider = Provider<Map<String, MasteryLevel>>((ref) {
-  final cards = ref.watch(allFlashcardsProvider).asData?.value ?? const [];
-  final levels = <String, MasteryLevel>{};
-  for (final card in cards) {
-    if (card.kind != CardKind.word) continue;
-    final key = wordKey(card.arabicWord);
-    final level = masteryLevelOf(card);
-    // The same spelling can be two cards (a verb and its noun, once the
-    // vowels are gone); show the better-known of them.
-    final known = levels[key];
-    if (known == null || level.index > known.index) levels[key] = level;
-  }
-  return levels;
-});
 
 /// Up to twenty sentences containing a card's word: for a word card, that
 /// word; for a root, any of the words built from it. Only asked for when
@@ -55,58 +36,83 @@ final sentencesForCardProvider = FutureProvider.autoDispose
 /// loaded so far, and whether there are more to fetch.
 class SentenceExplorerState {
   final String query;
+  final SentenceFilter filter;
   final List<Sentence> sentences;
   final bool hasMore;
   final bool loading;
 
-  /// How many sentences the corpus holds in all.
+  /// How many sentences match the search and filter.
   final int total;
 
   const SentenceExplorerState({
     this.query = '',
+    this.filter = SentenceFilter.none,
     this.sentences = const [],
     this.hasMore = true,
     this.loading = false,
     this.total = 0,
   });
+
+  SentenceExplorerState copyWith({
+    List<Sentence>? sentences,
+    bool? hasMore,
+    bool? loading,
+    int? total,
+  }) => SentenceExplorerState(
+    query: query,
+    filter: filter,
+    sentences: sentences ?? this.sentences,
+    hasMore: hasMore ?? this.hasMore,
+    loading: loading ?? this.loading,
+    total: total ?? this.total,
+  );
 }
 
 /// Pages through the corpus for the sentence explorer. Only what's been
 /// scrolled to is ever in memory: a page is fetched when the list nears
-/// its end, and a new search starts again from the first page.
+/// its end, and a new search or filter starts again from the first page.
 class SentenceExplorerNotifier extends Notifier<SentenceExplorerState> {
   static const pageSize = 40;
 
-  /// Counts searches, so a page that comes back after the search has
-  /// changed is recognised as stale and dropped.
+  /// Counts restarts, so a page that comes back after the search or filter
+  /// has changed is recognised as stale and dropped.
   int _generation = 0;
 
   @override
   SentenceExplorerState build() {
-    Future.microtask(() => search(''));
+    Future.microtask(() => _restart('', SentenceFilter.none));
     return const SentenceExplorerState(loading: true);
   }
 
   /// Starts over with a new search (empty for the whole corpus).
-  Future<void> search(String query) async {
+  Future<void> search(String query) => _restart(query, state.filter);
+
+  /// Starts over with a new filter.
+  Future<void> setFilter(SentenceFilter filter) =>
+      _restart(state.query, filter);
+
+  Future<void> _restart(String query, SentenceFilter filter) async {
     final generation = ++_generation;
     state = SentenceExplorerState(
       query: query,
+      filter: filter,
       loading: true,
       total: state.total,
     );
     await ref.read(sentenceCorpusProvider.future);
     final db = ref.read(databaseServiceProvider);
-    final total = await db.countSentences();
+    final search = normalizeArabic(query);
+    final total = await db.countSentences(search: search, filter: filter);
     final page = await db.searchSentences(
-      search: normalizeArabic(query),
+      search: search,
+      filter: filter,
       limit: pageSize,
     );
     if (generation != _generation) return;
-    state = SentenceExplorerState(
-      query: query,
+    state = state.copyWith(
       sentences: page,
       hasMore: page.length == pageSize,
+      loading: false,
       total: total,
     );
   }
@@ -116,40 +122,31 @@ class SentenceExplorerNotifier extends Notifier<SentenceExplorerState> {
     if (state.loading || !state.hasMore) return;
     final generation = _generation;
     final current = state;
-    state = SentenceExplorerState(
-      query: current.query,
-      sentences: current.sentences,
-      loading: true,
-      total: current.total,
-    );
+    state = current.copyWith(loading: true);
     final page = await ref
         .read(databaseServiceProvider)
         .searchSentences(
           search: normalizeArabic(current.query),
+          filter: current.filter,
           limit: pageSize,
           offset: current.sentences.length,
         );
     if (generation != _generation) return;
-    state = SentenceExplorerState(
-      query: current.query,
+    state = current.copyWith(
       sentences: [...current.sentences, ...page],
       hasMore: page.length == pageSize,
-      total: current.total,
+      loading: false,
     );
   }
 
-  /// Swaps in a sentence whose state just changed, in place, so the list
-  /// doesn't have to be fetched again.
-  void replace(Sentence updated) {
-    state = SentenceExplorerState(
-      query: state.query,
+  /// Changes the sentence [arabic] wherever it's on show, if it is, so the
+  /// list doesn't have to be fetched again.
+  void update(String arabic, Sentence Function(Sentence) change) {
+    state = state.copyWith(
       sentences: [
         for (final sentence in state.sentences)
-          sentence.id == updated.id ? updated : sentence,
+          sentence.arabic == arabic ? change(sentence) : sentence,
       ],
-      hasMore: state.hasMore,
-      loading: state.loading,
-      total: state.total,
     );
   }
 }
@@ -159,18 +156,28 @@ final sentenceExplorerProvider =
       SentenceExplorerNotifier.new,
     );
 
-/// Adds a sentence to the study queue or takes it back out, wherever the
-/// button for that was pressed, and returns the sentence as it now is.
-/// Works offline like everything else: it's a local write.
-Future<Sentence> toggleSentenceQueued(WidgetRef ref, Sentence sentence) async {
-  final queued = !sentence.isQueued;
+/// Puts the sentence [arabic] in the study queue or takes it back out, and
+/// brings everything showing it up to date. The one way a sentence is
+/// queued, whether from a list of sentences or from its card. Returns its
+/// card's id, or null if it no longer has one. Works offline like
+/// everything else: it's a local write.
+Future<int?> queueSentence(WidgetRef ref, String arabic, bool queued) async {
   final cardId = await ref
       .read(databaseServiceProvider)
-      .setSentenceQueued(sentence.id, queued);
-  final updated = sentence.copyWith(cardId: cardId, isQueued: queued);
-  ref.read(sentenceExplorerProvider.notifier).replace(updated);
+      .setSentenceTextQueued(arabic, queued);
+  ref
+      .read(sentenceExplorerProvider.notifier)
+      .update(arabic, (s) => s.copyWith(cardId: cardId, isQueued: queued));
   ref.invalidate(sentencesForCardProvider);
   ref.invalidate(allFlashcardsProvider);
   ref.invalidate(studySessionProvider);
-  return updated;
+  return cardId;
+}
+
+/// [queueSentence] for the add/remove button on a sentence: returns the
+/// sentence as it now is.
+Future<Sentence> toggleSentenceQueued(WidgetRef ref, Sentence sentence) async {
+  final queued = !sentence.isQueued;
+  final cardId = await queueSentence(ref, sentence.arabic, queued);
+  return sentence.copyWith(cardId: cardId, isQueued: queued);
 }

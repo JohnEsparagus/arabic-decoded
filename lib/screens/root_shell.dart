@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/database_providers.dart';
 import '../providers/sync_providers.dart';
-import '../providers/tts_providers.dart';
+import '../providers/online_provider.dart';
 import '../widgets/app_drawer.dart';
 import '../widgets/pattern_divider.dart';
 import 'campaign_screen.dart';

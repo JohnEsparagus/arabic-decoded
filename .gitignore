@@ -46,3 +46,4 @@ app.*.map.json
 
 # Recorded root audio, hosted separately (tool/generate_audio.py).
 /audio/
+/audio_no_verb.txt

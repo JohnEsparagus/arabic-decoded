@@ -10,6 +10,8 @@ import '../models/flashcard.dart';
 import '../repositories/flashcard_repository.dart';
 import '../utils/arabic_normalize.dart';
 import '../utils/sentence_tokens.dart';
+import '../utils/card_index.dart';
+import '../utils/sentence_stats.dart';
 import 'content_updater.dart' show contentHash;
 
 /// Imports flashcards from a bundled JSON asset into a named deck.
@@ -334,9 +336,17 @@ class ContentImporter {
   /// An edition is the file's hash in the manifest, so it changes by itself
   /// whenever the file does; [edition] overrides that for tests.
   Future<void> importSentences({String? edition}) async {
-    final current =
+    // The filters' figures (see sentenceStats) come from the cards too, so
+    // the corpus loads again when either changes, or the way they're
+    // worked out does.
+    final file =
         edition ?? (await _manifest()).files[sentencesSource.assetPath] ?? '';
+    final current =
+        '$file:${await _repository.getCardsVersion()}:$_sentenceStatsVersion';
     if (await _repository.getSentencesVersion() == current) return;
+    final cards = await _repository.getAllFlashcards();
+    final index = CardIndex(cards);
+    final ranks = frequencyRanks(cards);
     final entries = await _loadEntries(sentencesSource.assetPath);
     await _repository.replaceSentences(version: current, [
       for (final entry in entries)
@@ -348,9 +358,14 @@ class ContentImporter {
                 '${normalizeArabic(arabic)}\n'
                 '${(entry['english'] as String? ?? '').toLowerCase()}',
             keys: sentenceKeys(arabic),
+            stats: sentenceStats(arabic, index, ranks),
           ),
     ]);
   }
+
+  /// Raised when what [sentenceStats] works out changes, so every install
+  /// works its figures out again.
+  static const _sentenceStatsVersion = 2;
 
   /// Imports one file of read-once cards (lessons, stories, anything)
   /// into its deck. These are read rather than learned: each is shown in

@@ -1,5 +1,6 @@
 import '../models/deck.dart';
 import '../models/flashcard.dart';
+import '../models/sentence.dart';
 import 'flashcard_repository.dart';
 import 'local_flashcard_repository.dart';
 
@@ -118,8 +119,7 @@ class SyncedFlashcardRepository implements FlashcardRepository {
 
   @override
   Future<void> replaceSentences(
-    List<({String arabic, String english, String search, Set<String> keys})>
-    sentences, {
+    List<SentenceRow> sentences, {
     required String version,
   }) => _local.replaceSentences(sentences, version: version);
 
