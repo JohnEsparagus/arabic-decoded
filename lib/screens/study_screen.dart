@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/flashcard.dart';
@@ -38,62 +39,103 @@ class StudySessionView extends ConsumerWidget {
     // A read-once card has nothing to recall, so nothing to flip or
     // grade: it's shown whole, with one way forward.
     if (card.kind == CardKind.info) {
-      return Column(
-        children: [
-          Expanded(
-            child: FlashcardFrame(
-              accent: readOnceStyle(context, card).color,
-              child: Center(child: FlashcardDetailContent(card: card)),
-            ),
-          ),
-          const SizedBox(height: 16),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: notifier.dismiss,
-              style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 16),
+      return _Keys(
+        onFlip: notifier.dismiss,
+        child: Column(
+          children: [
+            Expanded(
+              child: FlashcardFrame(
+                accent: readOnceStyle(context, card).color,
+                child: Center(child: FlashcardDetailContent(card: card)),
               ),
-              child: const Text('Continue'),
             ),
-          ),
-        ],
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: notifier.dismiss,
+                style: ElevatedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                ),
+                child: const Text('Continue'),
+              ),
+            ),
+          ],
+        ),
       );
     }
 
-    return Column(
-      children: [
-        _PhaseLabel(phase: session.phase),
-        const SizedBox(height: 4),
-        Text(
-          '${session.reviewedCount} seen',
-          style: Theme.of(
-            context,
-          ).textTheme.bodySmall?.copyWith(color: context.colors.inkMuted),
-        ),
-        const SizedBox(height: 12),
-        Expanded(
-          child: GestureDetector(
-            onTap: notifier.flip,
-            onLongPress: () => showCardActions(context, card),
-            child: FlipCard(card: card, revealed: session.revealed),
+    return _Keys(
+      onFlip: session.revealed ? null : notifier.flip,
+      onGrade: session.revealed ? notifier.grade : null,
+      child: Column(
+        children: [
+          _PhaseLabel(phase: session.phase),
+          const SizedBox(height: 4),
+          Text(
+            '${session.reviewedCount} seen',
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: context.colors.inkMuted),
           ),
-        ),
-        const SizedBox(height: 16),
-        if (!session.revealed)
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: notifier.flip,
-              style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-              ),
-              child: const Text('Show answer'),
+          const SizedBox(height: 12),
+          Expanded(
+            child: GestureDetector(
+              onTap: notifier.flip,
+              onLongPress: () => showCardActions(context, card),
+              child: FlipCard(card: card, revealed: session.revealed),
             ),
-          )
-        else
-          _GradeButtons(card: card, onGrade: notifier.grade),
-      ],
+          ),
+          const SizedBox(height: 16),
+          if (!session.revealed)
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: notifier.flip,
+                style: ElevatedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                ),
+                child: const Text('Show answer'),
+              ),
+            )
+          else
+            _GradeButtons(card: card, onGrade: notifier.grade),
+        ],
+      ),
+    );
+  }
+}
+
+/// Keyboard study, for the web app: Enter or Space turns the card,
+/// then 1–4 grades it, Again to Easy.
+class _Keys extends StatelessWidget {
+  const _Keys({required this.child, this.onFlip, this.onGrade});
+
+  final Widget child;
+  final VoidCallback? onFlip;
+  final void Function(Grade grade)? onGrade;
+
+  @override
+  Widget build(BuildContext context) {
+    final flip = onFlip, grade = onGrade;
+    const digits = [
+      LogicalKeyboardKey.digit1,
+      LogicalKeyboardKey.digit2,
+      LogicalKeyboardKey.digit3,
+      LogicalKeyboardKey.digit4,
+    ];
+    return CallbackShortcuts(
+      bindings: {
+        if (flip != null) ...{
+          const SingleActivator(LogicalKeyboardKey.enter): flip,
+          const SingleActivator(LogicalKeyboardKey.numpadEnter): flip,
+          const SingleActivator(LogicalKeyboardKey.space): flip,
+        },
+        if (grade != null)
+          for (final g in Grade.values)
+            SingleActivator(digits[g.rating - 1]): () => grade(g),
+      },
+      child: Focus(autofocus: true, child: child),
     );
   }
 }

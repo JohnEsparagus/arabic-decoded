@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -81,13 +82,18 @@ void main() {
       // Grade every card in the deck as "Good" and confirm the session
       // ends. Card 1 is already flipped from above; flip each subsequent
       // card before grading it, since grading resets `revealed` to false.
-      for (var i = 0; i < cardCount; i++) {
-        if (i > 0) {
-          expect(find.text('Show answer'), findsOneWidget);
-          await tester.tap(find.text('Show answer'));
-          await _settle(tester);
-        }
-        await tester.tap(find.text('Good'));
+      // The first card by tapping, the rest by keyboard as on the web:
+      // Space or Enter turns the card, then 3 is Good.
+      await tester.tap(find.text('Good'));
+      await _settle(tester);
+      for (var i = 1; i < cardCount; i++) {
+        expect(find.text('Show answer'), findsOneWidget);
+        await tester.sendKeyEvent(
+          i.isEven ? LogicalKeyboardKey.space : LogicalKeyboardKey.enter,
+        );
+        await _settle(tester);
+        expect(find.text('Good'), findsOneWidget);
+        await tester.sendKeyEvent(LogicalKeyboardKey.digit3);
         await _settle(tester);
       }
 
