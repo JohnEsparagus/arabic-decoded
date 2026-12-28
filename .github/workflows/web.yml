@@ -1,5 +1,5 @@
 # Publishes the web version to GitHub Pages on every push to main, at
-# https://johnesparagus.github.io/arabic-decoded/. One-time setup: in the
+# https://arabicdecoded.app/. One-time setup: in the
 # repository's Settings > Pages, set Source to "GitHub Actions".
 name: Web
 
@@ -31,8 +31,8 @@ jobs:
           flutter-version: 3.44.4
           cache: true
       - run: flutter pub get
-      # The site lives under /arabic-decoded/, not at the root of the domain.
-      - run: flutter build web --release --base-href /arabic-decoded/
+      # The site has its own domain, so it lives at the root.
+      - run: flutter build web --release --base-href /
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build/web

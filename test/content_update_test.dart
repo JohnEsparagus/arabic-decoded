@@ -45,8 +45,7 @@ void main() {
   ContentUpdater updaterFor(Map<String, Uint8List> site) => ContentUpdater(
     db,
     store,
-    fetch: (url) async =>
-        site[url.path.replaceFirst('/arabic-decoded/assets/', '')],
+    fetch: (url) async => site[url.path.replaceFirst('/assets/', '')],
   );
 
   setUp(() {

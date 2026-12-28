@@ -1,6 +1,6 @@
 /// The manifest listing all content, and where it's published online.
 const contentManifestPath = 'assets/data/manifest.json';
-const contentBaseUrl = 'https://johnesparagus.github.io/arabic-decoded/assets/';
+const contentBaseUrl = 'https://arabicdecoded.app/assets/';
 
 /// The newest content format this app understands. Raise it, here and in
 /// the manifest, when content needs something older apps can't handle;
